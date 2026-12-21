@@ -30,7 +30,7 @@ const usage = `sr - run agent CLIs across several accounts
 
 Usage:
   sr login <provider> <name>      sign in to another account
-  sr status [--json]              list accounts and their usage
+  sr status [--json] [--cached]   refresh and show usage, or read saved usage
   sr remove <provider> <name>     sign out of and forget an account
   sr profile list                 list configuration profiles
   sr profile create <provider> <name> [--from <profile>|default]
@@ -82,7 +82,7 @@ func run(args []string) (int, error) {
 	case "login":
 		return login(st, rest)
 	case "status", "accounts", "ls":
-		return 0, status(st, rest)
+		return 0, status(st, rest, os.Stdout, os.Stderr)
 	case "remove", "rm", "logout":
 		return remove(st, rest)
 	case "profile", "profiles":
@@ -183,22 +183,31 @@ func remove(st *store.Store, args []string) (int, error) {
 	return 0, st.RemoveAccount(p.Name(), acct.Name)
 }
 
-func status(st *store.Store, args []string) error {
+func status(st *store.Store, args []string, out, warnings io.Writer) error {
 	fs := flag.NewFlagSet("status", flag.ContinueOnError)
+	fs.SetOutput(warnings)
 	asJSON := fs.Bool("json", false, "print JSON")
+	cached := fs.Bool("cached", false, "show saved usage without contacting providers")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if !*cached {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		if err := pool.RefreshUsage(ctx, st); err != nil {
+			fmt.Fprintln(warnings, "sr: using saved usage where refresh failed:", err)
+		}
 	}
 	rows, err := pool.Status(st)
 	if err != nil {
 		return err
 	}
 	if *asJSON {
-		enc := json.NewEncoder(os.Stdout)
+		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
 		return enc.Encode(rows)
 	}
-	tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
+	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 	fmt.Fprintln(tw, "PROVIDER\tACCOUNT\tSTATE\tUSAGE\tUPDATED")
 	for _, r := range rows {
 		state := "available"
@@ -218,7 +227,11 @@ func status(st *store.Store, args []string) error {
 			use = strings.Join(parts, ", ")
 		}
 		if r.UsageUpdated != nil {
-			updated = time.Since(*r.UsageUpdated).Round(time.Minute).String() + " ago"
+			age := time.Since(*r.UsageUpdated)
+			updated = "just now"
+			if age >= time.Minute {
+				updated = age.Round(time.Minute).String() + " ago"
+			}
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", r.Provider, r.Account, state, use, updated)
 	}

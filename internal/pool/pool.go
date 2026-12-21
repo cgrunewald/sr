@@ -3,7 +3,9 @@
 package pool
 
 import (
+	"context"
 	"fmt"
+	"os"
 	"time"
 
 	"sr/internal/core"
@@ -24,11 +26,26 @@ type Strategy func(cands []Candidate, now time.Time) int
 func Headroom(cands []Candidate, now time.Time) int {
 	best := 0
 	for i, c := range cands {
-		if c.Usage.MaxUsed(now) < cands[best].Usage.MaxUsed(now) {
+		// An unreadable login must not look better than a verified one.
+		known, bestKnown := len(c.Usage.Windows) > 0, len(cands[best].Usage.Windows) > 0
+		if known && !bestKnown || known == bestKnown && c.Usage.MaxUsed(now) < cands[best].Usage.MaxUsed(now) {
 			best = i
 		}
 	}
 	return best
+}
+
+// PickInteractive refreshes only the requested provider. A handoff skips
+// the just-limited account even if its usage report has not caught up.
+func PickInteractive(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]bool) (core.Account, error) {
+	if _, ok := p.(core.UsageReader); ok {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		if err := refreshUsage(ctx, st, p.Name(), exclude); err != nil {
+			fmt.Fprintln(os.Stderr, "sr: using saved usage where refresh failed:", err)
+		}
+	}
+	return Pick(st, p, pr, exclude)
 }
 
 // Default is the strategy used by Pick.

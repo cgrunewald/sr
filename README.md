@@ -21,7 +21,9 @@ Install the `claude` or `codex` CLI on your `PATH` for each provider you use.
 ## Use
 
 ```
-sr status                      # accounts, usage, who is limited (--json for scripts)
+sr status                      # refresh and show usage for every account
+sr status --json               # same refresh, with JSON output
+sr status --cached             # show saved usage without contacting providers
 sr login claude work           # sign in to another account (runs the tool's own login)
 sr login codex personal
 sr claude [claude args...]     # supervised session; switches account when full
@@ -37,8 +39,27 @@ sr profile create claude lean  # see Profiles
 Your existing `claude` and `codex` logins are adopted as an account named
 `default` the first time sr runs; nothing is copied.
 
-Options for `sr <provider>` and `sr exec`: `--sr-account=<name>` pins the
-account, `--sr-profile=<name>` selects a profile, `--sr-no-switch` disables
+`sr status` asks Claude Code and Codex for current limits in parallel, without
+sending a model prompt. It saves the results for account selection and the
+usage API. If a CLI is unavailable, reports no usage, or misses the eight-second
+deadline, sr warns on stderr and keeps that account's previous numbers and
+timestamp. Use `sr status --cached --json` for offline scripts.
+
+Before an interactive launch or resume, sr checks that provider's accounts and
+prints the login it selected. To reopen a Claude session, pass its ID as usual.
+
+```sh
+sr claude --resume <session-id>
+```
+
+When the saved owner differs from the selected login, sr uses Claude's
+`--fork-session` to continue the history under a new ID. The original session
+stays intact. If Claude has yet to record the selected login's identity, sr
+also forks an owned session as a precaution. Session names and the interactive
+picker are handled by Claude.
+
+For `sr <provider>` and `sr exec`, `--sr-account=<name>` selects the starting
+account, `--sr-profile=<name>` selects a profile, and `--sr-no-switch` disables
 switching. `SR_CONTINUE_PROMPT` overrides
 the message sent to a resumed session.
 
@@ -49,8 +70,9 @@ the message sent to a resumed session.
    session log).
 2. sr benches that account until its window resets, and picks the available
    account with the most headroom.
-3. sr stops the agent, restores the terminal, and resumes the same session
-   under the new account, with the same profile, and a "continue" prompt.
+3. sr stops the agent, restores the terminal, and continues the conversation
+   under the new account with the same profile and a "continue" prompt.
+   Claude forks the session and Codex resumes the existing session.
 
 If no other account has headroom the session is left running and sr sets the
 terminal title to say when the next account frees up.
@@ -117,9 +139,9 @@ How it works, and what follows from that:
 - Requests use the default profile and run with the CLI's own tools disabled
   (Claude) or in a read-only sandbox (Codex). Your Claude Code hooks do not
   run for API requests.
-- Claude reports its rate-limit windows with every request, so Claude usage
-  stays fresh while the API is in use. Codex usage is still only learned from
-  interactive `sr codex` sessions.
+- `GET /v1/usage` reads saved usage. Run `sr status` on the server to refresh
+  all accounts. Interactive sessions update their own usage, as do Claude
+  API requests.
 
 #### Prompt caching
 
@@ -251,8 +273,8 @@ for account in try await sr.usage() {
   that model is at its limit, and `retryAfter` says when one frees up if known.
 - `PairingLink` parses the link from `sr daemon pair`; `discover()` lists the
   other sr servers on the tailnet and `identity()` checks an address without a key.
-- Claude usage refreshes with every API request; Codex usage only after an
-  interactive `sr codex` session on the server. Check `AccountUsage.updatedAt`.
+- Check `AccountUsage.updatedAt` for freshness. Run `sr status` on the server
+  to refresh both providers.
 - Store the API key in the Keychain. iOS blocks plain `http://` to other
   machines by default (App Transport Security), so serve HTTPS; for a server
   on the local network you can instead set `NSAllowsLocalNetworking`.
@@ -309,7 +331,7 @@ sr never stores tokens. State is under `~/.sr` (override with `SR_HOME`):
 | Account selected by | `CLAUDE_SECURESTORAGE_CONFIG_DIR` (undocumented; verified on 2.1.326) | `CODEX_HOME` per account |
 | Token on macOS | Keychain, one entry per account | Keychain (`cli_auth_credentials_store="keyring"`) |
 | Token on Linux | `.credentials.json`, mode 0600, in the account directory | system keyring, else a 0600 `auth.json` in the account directory |
-| Shared across accounts | everything else: settings, history, plugins | everything in `~/.codex` except the login and the app-server daemon, by symlink |
+| Shared across accounts | settings, history and plugins by symlink. Managed logins keep their own `.claude.json` identity and usage caches | everything in `~/.codex` except the login and the app-server daemon, by symlink |
 
 The `default` accounts use each tool's own storage unchanged, so Codex's
 default login stays wherever Codex already keeps it.
