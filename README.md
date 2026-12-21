@@ -15,7 +15,10 @@ brew install cgrunewald/tap/sr
 sr --help
 ```
 
-To build from a checkout with Go 1.23.2 or newer, run `go build -o sr .`.
+For help with private repository access, see the [tap instructions](https://github.com/cgrunewald/homebrew-tap#readme).
+You can also download a [prebuilt CLI](https://github.com/cgrunewald/sr/releases/latest)
+or build from a checkout with Go 1.23.2 or newer using `go build -o sr .`.
+
 Install the `claude` or `codex` CLI on your `PATH` for each provider you use.
 
 ## Use
