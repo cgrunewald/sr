@@ -1,12 +1,9 @@
 package claude
 
 import (
-	"bufio"
 	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"sr/internal/core"
 )
@@ -97,65 +94,4 @@ func seedPreferences(src, dst string) error {
 	}
 	defer f.Close()
 	return json.NewEncoder(f).Encode(prefs)
-}
-
-type owner struct {
-	AccountUUID string `json:"accountUuid"`
-	OrgUUID     string `json:"organizationUuid"`
-}
-
-// shouldFork asks Claude to copy the original conversation when resuming
-// under a different login. Never edit the transcript or its ownership.
-func shouldFork(a core.Account, pr core.Profile, args []string) bool {
-	var id string
-	for i, arg := range args {
-		if arg == "--" {
-			break
-		}
-		flag, value, eq := strings.Cut(arg, "=")
-		switch flag {
-		case "--fork-session", "--session-id":
-			return false
-		case "--resume", "-r":
-			if !eq && i+1 < len(args) {
-				value = args[i+1]
-			}
-			id = value
-		}
-	}
-	// Leave the picker and name-based resumes to Claude.
-	if len(id) != 36 || strings.Trim(id, "0123456789abcdefABCDEF-") != "" {
-		return false
-	}
-	files, _ := filepath.Glob(filepath.Join(configDir(), "projects", "*", id+".jsonl"))
-	if len(files) != 1 {
-		return false
-	}
-	f, err := os.Open(files[0])
-	if err != nil {
-		return false
-	}
-	defer f.Close()
-	// session-owner is in the transcript header, even for very large chats.
-	scanner := bufio.NewScanner(io.LimitReader(f, 256<<10))
-	for scanner.Scan() {
-		var record struct {
-			Type string
-			owner
-		}
-		if json.Unmarshal(scanner.Bytes(), &record) != nil || record.Type != "session-owner" || record.AccountUUID == "" {
-			continue
-		}
-		file := stateFile(pr)
-		if !a.Native {
-			file = filepath.Join(accountDir(a, pr), ".claude.json")
-		}
-		var login struct{ OAuthAccount owner }
-		b, _ := os.ReadFile(file)
-		json.Unmarshal(b, &login)
-		// On the first launch of a managed account Claude has not populated
-		// the new config yet. Preserve the original by forking in that case.
-		return login.OAuthAccount != record.owner
-	}
-	return false
 }

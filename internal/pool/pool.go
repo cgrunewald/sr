@@ -41,8 +41,12 @@ func PickInteractive(st *store.Store, p core.Provider, pr core.Profile, exclude 
 	if _, ok := p.(core.UsageReader); ok {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
-		if err := refreshUsage(ctx, st, p.Name(), exclude); err != nil {
-			fmt.Fprintln(os.Stderr, "sr: using saved usage where refresh failed:", err)
+		maxAge := 2 * time.Minute
+		if len(exclude) > 0 {
+			maxAge = 0 // a handoff always needs fresh data for the other accounts
+		}
+		if err := refreshUsage(ctx, st, p.Name(), exclude, maxAge); err != nil {
+			fmt.Fprintln(os.Stderr, "sr:", err)
 		}
 	}
 	return Pick(st, p, pr, exclude)

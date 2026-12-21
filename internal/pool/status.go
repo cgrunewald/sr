@@ -27,10 +27,10 @@ type AccountStatus struct {
 // RefreshUsage checks all logins, including accounts currently marked as
 // limited. A failed lookup leaves the last good snapshot and timestamp intact.
 func RefreshUsage(ctx context.Context, st *store.Store) error {
-	return refreshUsage(ctx, st, "", nil)
+	return refreshUsage(ctx, st, "", nil, 0)
 }
 
-func refreshUsage(ctx context.Context, st *store.Store, provider string, exclude map[string]bool) error {
+func refreshUsage(ctx context.Context, st *store.Store, provider string, exclude map[string]bool, maxAge time.Duration) error {
 	accounts, err := st.Accounts()
 	if err != nil {
 		return err
@@ -38,9 +38,13 @@ func refreshUsage(ctx context.Context, st *store.Store, provider string, exclude
 	// Bound the number of CLI processes, and report errors in account order.
 	jobs := make(chan int, len(accounts))
 	for i, a := range accounts {
-		if (provider == "" || a.Provider == provider) && !exclude[a.Name] {
-			jobs <- i
+		if (provider != "" && a.Provider != provider) || exclude[a.Name] {
+			continue
 		}
+		if maxAge > 0 && recentUsage(st.Usage(a.Provider, a.Name), time.Now(), maxAge) {
+			continue
+		}
+		jobs <- i
 	}
 	close(jobs)
 	errs := make([]error, len(accounts))
@@ -52,13 +56,33 @@ func refreshUsage(ctx context.Context, st *store.Store, provider string, exclude
 			for i := range jobs {
 				a := accounts[i]
 				if err := refreshAccount(ctx, st, a); err != nil {
-					errs[i] = fmt.Errorf("%s: %w", a, err)
+					u := st.Usage(a.Provider, a.Name)
+					fallback := "no saved reading"
+					if !u.UpdatedAt.IsZero() && len(u.Windows) != 0 {
+						fallback = "using saved reading from " + u.UpdatedAt.Local().Format("2006-01-02 15:04 MST")
+					}
+					errs[i] = fmt.Errorf("%s usage unavailable (%w, %s)", a, err, fallback)
 				}
 			}
 		}()
 	}
 	wg.Wait()
 	return errors.Join(errs...)
+}
+
+// Don't repeat a lookup immediately after status or a provider status-line
+// update. A reset, explicit limit or clock change invalidates this shortcut.
+func recentUsage(u core.Usage, now time.Time, maxAge time.Duration) bool {
+	age := now.Sub(u.UpdatedAt)
+	if age < 0 || age >= maxAge || len(u.Windows) == 0 || !u.LimitedUntil.IsZero() {
+		return false
+	}
+	for _, w := range u.Windows {
+		if !w.ResetsAt.IsZero() && !w.ResetsAt.After(now) {
+			return false
+		}
+	}
+	return true
 }
 
 func refreshAccount(ctx context.Context, st *store.Store, a core.Account) error {
@@ -80,7 +104,7 @@ func refreshAccount(ctx context.Context, st *store.Store, a core.Account) error 
 		return err
 	}
 	if len(u.Windows) == 0 {
-		return errors.New("no subscription usage reported")
+		return errors.New("no live reading")
 	}
 	return st.SetWindows(a.Provider, a.Name, u)
 }

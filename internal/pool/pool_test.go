@@ -73,3 +73,27 @@ func TestPickRespectsExclusiveProfiles(t *testing.T) {
 		t.Fatalf("picked %q after the lease ended, want a", got.Name)
 	}
 }
+
+func TestRecentUsage(t *testing.T) {
+	now := time.Now()
+	for name, tc := range map[string]struct {
+		age, reset    time.Duration
+		limited, want bool
+	}{
+		"recent":        {time.Minute, time.Hour, false, true},
+		"old":           {2 * time.Minute, time.Hour, false, false},
+		"reset":         {time.Minute, -time.Second, false, false},
+		"limited":       {time.Minute, time.Hour, true, false},
+		"clock changed": {-time.Second, time.Hour, false, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			u := core.Usage{UpdatedAt: now.Add(-tc.age), Windows: []core.Window{{Name: "5h", ResetsAt: now.Add(tc.reset)}}}
+			if tc.limited {
+				u.LimitedUntil = now.Add(time.Hour)
+			}
+			if got := recentUsage(u, now, 2*time.Minute); got != tc.want {
+				t.Errorf("recent=%v, want %v", got, tc.want)
+			}
+		})
+	}
+}

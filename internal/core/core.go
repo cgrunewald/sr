@@ -105,12 +105,13 @@ func (p Profile) String() string {
 
 // Launch describes a process to start.
 type Launch struct {
-	Bin   string
-	Args  []string
-	Set   []string // KEY=VALUE
-	Unset []string // variable names to remove from the inherited environment
-	Dir   string
-	Stdin string
+	Bin    string
+	Args   []string
+	Set    []string // KEY=VALUE
+	Unset  []string // variable names to remove from the inherited environment
+	Dir    string
+	Stdin  string
+	Notice string // optional message to show before an interactive launch
 }
 
 // With returns a copy with extra arguments appended.
