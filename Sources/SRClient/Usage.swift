@@ -3,7 +3,7 @@ import Foundation
 /// A model the server offers, such as `claude/default`.
 public struct Model: Sendable, Hashable, Decodable, Identifiable {
     public var id: String
-    /// The provider: `claude` or `codex`.
+    /// Provider ID, such as `claude`, `codex`, `antigravity` or `grok`.
     public var ownedBy: String
 
     enum CodingKeys: String, CodingKey {

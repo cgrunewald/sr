@@ -26,7 +26,7 @@ struct UsageView: View {
             if isLoaded && failure == nil {
                 Section {
                 } footer: {
-                    Text("Claude usage refreshes with every chat. Codex usage is only learned from interactive “sr codex” sessions on the server, so it can be older.")
+                    Text("Run “sr status” on the server to refresh all accounts. Pull down to load the latest saved readings.")
                 }
             }
         }

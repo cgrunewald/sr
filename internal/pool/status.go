@@ -74,7 +74,7 @@ func refreshUsage(ctx context.Context, st *store.Store, provider string, exclude
 // update. A reset, explicit limit or clock change invalidates this shortcut.
 func recentUsage(u core.Usage, now time.Time, maxAge time.Duration) bool {
 	age := now.Sub(u.UpdatedAt)
-	if age < 0 || age >= maxAge || len(u.Windows) == 0 || !u.LimitedUntil.IsZero() {
+	if age < 0 || age >= maxAge || len(u.Windows) == 0 || !u.LimitedUntil.IsZero() || len(u.GroupLimits) > 0 {
 		return false
 	}
 	for _, w := range u.Windows {
@@ -125,7 +125,8 @@ func Status(st *store.Store) ([]AccountStatus, error) {
 				r.Windows = append(r.Windows, w)
 			}
 		}
-		if at := u.AvailableAt(now); at.After(now) {
+		p, _ := core.Lookup(a.Provider)
+		if at := forModel(p, u, nil).AvailableAt(now); at.After(now) {
 			r.AvailableAt = &at
 		} else {
 			r.Available = true

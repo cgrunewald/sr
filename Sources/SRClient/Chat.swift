@@ -239,7 +239,7 @@ public struct ChatRequest: Sendable, Encodable {
     public var responseFormat: ResponseFormat?
     /// Generation ends before any of these strings.
     public var stop: [String]?
-    /// Upper bound on generated tokens, thinking included. Ignored by Codex.
+    /// Upper bound on generated tokens, thinking included. Supported by Claude Code.
     public var maxCompletionTokens: Int?
     /// Number of alternative replies (1–8).
     public var choiceCount: Int?

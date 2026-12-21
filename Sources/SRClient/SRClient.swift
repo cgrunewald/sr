@@ -18,7 +18,7 @@ public struct SRError: Error, Sendable, Hashable, LocalizedError {
 }
 
 /// A client for a machine running `sr serve`, which serves models through
-/// its Claude and Codex subscription accounts.
+/// the server’s configured subscription accounts.
 ///
 ///     let sr = SRClient(baseURL: URL(string: "https://my-mac.example:8787")!, apiKey: key)
 ///     let reply = try await sr.chat(.init(model: "claude/default", messages: [.user("Hello")]))

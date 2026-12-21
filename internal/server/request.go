@@ -525,6 +525,9 @@ func buildPlan(r *chatRequest, p core.Provider, model string) (*plan, error) {
 		}
 	}
 	for _, name := range p.HeadlessLimits() {
+		if name == "images" && len(pl.req.Images) != 0 {
+			return nil, bad("%s supports text only through sr serve", p.Name())
+		}
 		if name == "max_tokens" && pl.req.MaxTokens > 0 {
 			pl.ignored = append(pl.ignored, name)
 			pl.req.MaxTokens = 0

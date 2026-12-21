@@ -37,7 +37,7 @@ func Headroom(cands []Candidate, now time.Time) int {
 
 // PickInteractive refreshes only the requested provider. A handoff skips
 // the just-limited account even if its usage report has not caught up.
-func PickInteractive(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]bool) (core.Account, error) {
+func PickInteractive(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]bool, args ...string) (core.Account, error) {
 	if _, ok := p.(core.UsageReader); ok {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
@@ -49,7 +49,7 @@ func PickInteractive(st *store.Store, p core.Provider, pr core.Profile, exclude 
 			fmt.Fprintln(os.Stderr, "sr:", err)
 		}
 	}
-	return Pick(st, p, pr, exclude)
+	return Pick(st, p, pr, exclude, args...)
 }
 
 // Default is the strategy used by Pick.
@@ -99,7 +99,7 @@ func Available(st *store.Store, p core.Provider, name string, pr core.Profile) (
 
 // Pick returns the best available account of the provider that can run the
 // profile, skipping the names in exclude.
-func Pick(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]bool) (core.Account, error) {
+func Pick(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]bool, args ...string) (core.Account, error) {
 	provider := p.Name()
 	as, err := st.Accounts()
 	if err != nil {
@@ -117,7 +117,7 @@ func Pick(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]
 			blocked = err
 			continue
 		}
-		u := st.Usage(a.Provider, a.Name)
+		u := forModel(p, st.Usage(a.Provider, a.Name), args)
 		if at := u.AvailableAt(now); at.After(now) {
 			if next.IsZero() || at.Before(next) {
 				next = at
@@ -133,4 +133,42 @@ func Pick(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]
 		return core.Account{}, &ErrExhausted{Provider: provider, NextAt: next}
 	}
 	return cands[Default(cands, now)].Account, nil
+}
+
+func group(p core.Provider, args []string) string {
+	if selector, ok := p.(interface{ QuotaGroup([]string) string }); ok {
+		return selector.QuotaGroup(args)
+	}
+	return ""
+}
+
+func forModel(p core.Provider, u core.Usage, args []string) core.Usage {
+	u = u.ForGroup(group(p, args))
+	// Some plans do not specify the reset for a depleted bucket. Retry
+	// after a short cooldown instead of treating it as available immediately.
+	if _, ok := p.(core.OptionalCLI); ok {
+		for _, w := range u.Windows {
+			if w.UsedPercent >= core.FullThreshold && w.ResetsAt.IsZero() {
+				if at := u.UpdatedAt.Add(30 * time.Minute); at.After(u.LimitedUntil) {
+					u.LimitedUntil = at
+				}
+			}
+		}
+	}
+	return u
+}
+
+// MarkLimited records a failed turn against just the affected quota.
+func MarkLimited(p core.Provider, u *core.Usage, args []string, now time.Time, fallback time.Duration) {
+	prefix := group(p, args)
+	if prefix == "" {
+		u.MarkLimited(now, fallback)
+		return
+	}
+	selected := u.ForGroup(prefix)
+	selected.MarkLimited(now, fallback)
+	if u.GroupLimits == nil {
+		u.GroupLimits = map[string]time.Time{}
+	}
+	u.GroupLimits[prefix] = selected.LimitedUntil
 }
