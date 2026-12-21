@@ -1,6 +1,6 @@
 // Package store persists sr's state under ~/.sr (or $SR_HOME). It never
-// stores tokens: those stay in the OS keychain or the tool's own credential
-// file inside the per-account directory.
+// handles tokens: those stay in the OS keychain, the tool's own credential
+// file, or a provider's token file inside the per-account directory.
 package store
 
 import (

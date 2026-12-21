@@ -30,6 +30,9 @@ const usage = `sr - run agent CLIs across several accounts
 
 Usage:
   sr login <provider> <name>      sign in to another account
+  sr login claude <name> --token  store a token from "claude setup-token",
+                                  read from stdin
+  sr upgrade [provider...]        update the installed agent CLIs
   sr status [--json] [--cached]   refresh and show usage, or read saved usage
   sr remove <provider> <name>     sign out of and forget an account
   sr profile list                 list configuration profiles
@@ -85,6 +88,8 @@ func run(args []string) (int, error) {
 	switch cmd {
 	case "login":
 		return login(st, rest)
+	case "upgrade", "update":
+		return upgrade(rest, os.Stdout)
 	case "status", "accounts", "ls":
 		return 0, status(st, rest, os.Stdout, os.Stderr)
 	case "remove", "rm", "logout":
@@ -134,8 +139,15 @@ func passthrough(l core.Launch) (int, error) {
 }
 
 func login(st *store.Store, args []string) (int, error) {
+	if len(args) == 3 && args[2] == "--token" {
+		if err := loginToken(st, args[0], args[1], os.Stdin); err != nil {
+			return 1, err
+		}
+		fmt.Fprintf(os.Stderr, "sr: %s/%s is ready\n", args[0], args[1])
+		return 0, nil
+	}
 	if len(args) != 2 {
-		return 2, errors.New("usage: sr login <provider> <name>")
+		return 2, errors.New("usage: sr login <provider> <name> [--token]")
 	}
 	p, err := provider(args[0])
 	if err != nil {
@@ -150,6 +162,9 @@ func login(st *store.Store, args []string) (int, error) {
 		if acct, err = st.AddAccount(core.Account{Provider: p.Name(), Name: args[1], Native: isOptional && args[1] == "default", AddedAt: time.Now()}); err != nil {
 			return 1, err
 		}
+	}
+	if tp, ok := p.(core.TokenLogin); ok && tp.HasToken(acct) {
+		return 1, fmt.Errorf("%s uses a token; replace it with --token, or run `sr remove %s %s` first", acct, p.Name(), acct.Name)
 	}
 	l, err := p.Base(acct, core.Profile{})
 	if err != nil {
@@ -181,6 +196,8 @@ func remove(st *store.Store, args []string) (int, error) {
 	if acct.Native {
 		// The tool's own login is the user's, not ours to sign out.
 		fmt.Fprintf(os.Stderr, "sr: forgetting %s; its login in %s itself is left untouched\n", acct, p.Name())
+	} else if tp, ok := p.(core.TokenLogin); ok && tp.HasToken(acct) {
+		// Other machines may share the token, so only forget this copy.
 	} else if l, err := p.Base(acct, core.Profile{}); err == nil {
 		// Signing out removes the token from the keychain.
 		cmd := l.With(p.LogoutArgs()...).Cmd(context.Background())

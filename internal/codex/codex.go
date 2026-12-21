@@ -28,6 +28,8 @@ func init() { core.Register(Provider{}) }
 func (Provider) Name() string            { return "codex" }
 func (Provider) LoginArgs() []string     { return []string{"login"} }
 func (Provider) LogoutArgs() []string    { return []string{"logout"} }
+func (Provider) Executable() string      { return bin() }
+func (Provider) UpdateArgs() []string    { return []string{"update"} }
 func (Provider) ModelPrefixes() []string { return []string{"codex", "gpt", "o1", "o3", "o4"} }
 
 func bin() string {
