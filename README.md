@@ -46,7 +46,11 @@ deadline, sr warns on stderr and keeps that account's previous numbers and
 timestamp. Use `sr status --cached --json` for offline scripts.
 
 Before an interactive launch or resume, sr checks that provider's accounts and
-prints the login it selected. To reopen a Claude session, pass its ID as usual.
+prints the login it selected. To avoid repeated quota requests, launches reuse
+readings less than two minutes old unless a window reset or a limit was flagged.
+Running `sr status` or switching accounts after a limit always requests fresh data.
+
+To reopen a Claude session, pass its ID as usual.
 
 ```sh
 sr claude --resume <session-id>
@@ -57,6 +61,12 @@ When the saved owner differs from the selected login, sr uses Claude's
 stays intact. If Claude has yet to record the selected login's identity, sr
 also forks an owned session as a precaution. Session names and the interactive
 picker are handled by Claude.
+
+A session created by a local command like `/status` can have an ID but no
+conversation to restore. When sr confirms this, it warns before launching and
+suggests a recent session with messages from the same project if it finds one.
+It still opens the ID you requested. To use the suggestion, rerun your command
+with the suggested ID after `--resume`.
 
 For `sr <provider>` and `sr exec`, `--sr-account=<name>` selects the starting
 account, `--sr-profile=<name>` selects a profile, and `--sr-no-switch` disables

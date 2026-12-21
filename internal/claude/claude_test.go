@@ -117,8 +117,8 @@ func TestResumeAcrossAccounts(t *testing.T) {
 	if want := append([]string{"--fork-session"}, args...); !reflect.DeepEqual(l.Args[2:], want) {
 		t.Fatalf("got %q, want %q", l.Args[2:], want)
 	}
-	if shouldFork(core.Account{Native: true}, pr, args) || shouldFork(a, pr, append(args, "--fork-session")) ||
-		shouldFork(a, pr, []string{"--", "--resume", id}) || !shouldFork(a, pr, []string{"--resume=" + id}) {
+	if inspectResume(core.Account{Native: true}, pr, args).fork || inspectResume(a, pr, append(args, "--fork-session")).fork ||
+		inspectResume(a, pr, []string{"--", "--resume", id}).fork || !inspectResume(a, pr, []string{"--resume=" + id}).fork {
 		t.Fatal("unexpected fork decision")
 	}
 }

@@ -195,7 +195,7 @@ func status(st *store.Store, args []string, out, warnings io.Writer) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
 		if err := pool.RefreshUsage(ctx, st); err != nil {
-			fmt.Fprintln(warnings, "sr: using saved usage where refresh failed:", err)
+			fmt.Fprintln(warnings, "sr:", err)
 		}
 	}
 	rows, err := pool.Status(st)

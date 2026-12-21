@@ -146,6 +146,15 @@ echo '{"id":2,"result":{"rateLimits":{"planType":"pro","primary":{"usedPercent":
 			t.Errorf("temporary directory left behind: %s", dir)
 		}
 	}
+	// An immediate launch should use the fresh results without triggering
+	// another round of quota requests.
+	p, _ := core.Lookup("claude")
+	if got, err := pool.PickInteractive(st, p, core.Profile{}, nil); err != nil || got.Name != "work" {
+		t.Fatalf("selected %s, want work: %v", got, err)
+	}
+	if after, err := os.ReadFile(filepath.Join(st.Root, "lookups")); err != nil || !bytes.Equal(after, paths) {
+		t.Fatalf("queried again after status: %s, %v", after, err)
+	}
 	// Simulate an old snapshot that favors the exhausted login. An automatic
 	// launch must refresh first, even when resuming an existing session.
 	if err := st.SetWindows("claude", "default", core.Usage{Windows: []core.Window{{Name: "7d", UsedPercent: 0}}}); err != nil {
@@ -154,7 +163,11 @@ echo '{"id":2,"result":{"rateLimits":{"planType":"pro","primary":{"usedPercent":
 	if err := st.SetWindows("claude", "work", core.Usage{Windows: []core.Window{{Name: "7d", UsedPercent: 100, ResetsAt: time.Now().Add(time.Hour)}}}); err != nil {
 		t.Fatal(err)
 	}
-	p, _ := core.Lookup("claude")
+	for _, name := range []string{"default", "work"} {
+		if err := st.UpdateUsage("claude", name, func(u *core.Usage) { u.UpdatedAt = time.Now().Add(-10 * time.Minute) }); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if got, err := pool.PickInteractive(st, p, core.Profile{}, nil); err != nil || got.Name != "work" {
 		t.Fatalf("selected %s, want work: %v", got, err)
 	}
@@ -179,7 +192,8 @@ echo '{"id":1,"error":{"code":-1,"message":"private details"}}'`)
 		t.Fatalf("lost or relabeled cached usage: %s", out.String())
 	}
 	if !strings.Contains(warnings.String(), "claude/default") || !strings.Contains(warnings.String(), "codex/default") ||
-		strings.Contains(warnings.String(), "private details") {
+		!strings.Contains(warnings.String(), "using saved reading from "+old.UpdatedAt.Local().Format("2006-01-02 15:04 MST")) ||
+		!strings.Contains(warnings.String(), "no saved reading") || strings.Contains(warnings.String(), "private details") {
 		t.Fatalf("unexpected warning: %s", warnings.String())
 	}
 }

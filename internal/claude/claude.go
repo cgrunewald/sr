@@ -231,7 +231,9 @@ func (p Provider) Interactive(a core.Account, s *core.Session, args []string, r 
 	}
 	l = l.WithEnv("SR_STATUSLINE_CHAIN="+userStatusLine(s.Profile)).With("--settings", settings)
 	if r == nil {
-		if shouldFork(a, s.Profile, args) {
+		info := inspectResume(a, s.Profile, args)
+		l.Notice = info.notice
+		if info.fork {
 			l = l.With("--fork-session")
 		}
 		return l.With(args...), nil

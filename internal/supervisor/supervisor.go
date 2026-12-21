@@ -100,6 +100,9 @@ func Run(st *store.Store, p core.Provider, args []string, opt Options) (int, err
 			release()
 			return 1, err
 		}
+		if l.Notice != "" {
+			fmt.Fprintln(os.Stderr, "sr:", l.Notice)
+		}
 		l = l.WithEnv("SR_EVENT_FILE="+sess.EventFile, "SR_PROVIDER="+p.Name(),
 			"SR_ACCOUNT="+acct.Name, "SR_SESSION="+sess.ID)
 		cmd := l.Cmd(context.Background())

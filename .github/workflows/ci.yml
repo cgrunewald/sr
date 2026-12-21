@@ -28,7 +28,8 @@ jobs:
 
   swift:
     name: Swift client
-    runs-on: macos-latest
+    # Avoid Apple silicon capacity timeouts on PRs. Also test arm64 on main.
+    runs-on: ${{ github.event_name == 'pull_request' && 'macos-26-intel' || 'macos-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
