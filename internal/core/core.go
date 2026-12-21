@@ -23,10 +23,30 @@ type Window struct {
 
 // Usage is the last known usage of an account.
 type Usage struct {
-	Windows      []Window  `json:"windows,omitempty"`
-	Plan         string    `json:"plan,omitempty"`
-	UpdatedAt    time.Time `json:"updated_at,omitempty"`
-	LimitedUntil time.Time `json:"limited_until,omitempty"`
+	Windows      []Window             `json:"windows,omitempty"`
+	Plan         string               `json:"plan,omitempty"`
+	UpdatedAt    time.Time            `json:"updated_at,omitempty"`
+	LimitedUntil time.Time            `json:"limited_until,omitempty"`
+	GroupLimits  map[string]time.Time `json:"group_limits,omitempty"`
+}
+
+// ForGroup returns the windows and any explicit limit for one model family.
+// An empty prefix means the provider has a single shared quota.
+func (u Usage) ForGroup(prefix string) Usage {
+	if prefix == "" {
+		return u
+	}
+	var matching []Window
+	for _, w := range u.Windows {
+		if strings.HasPrefix(w.Name, prefix) {
+			matching = append(matching, w)
+		}
+	}
+	u.Windows = matching
+	if at := u.GroupLimits[prefix]; at.After(u.LimitedUntil) {
+		u.LimitedUntil = at
+	}
+	return u
 }
 
 // MaxUsed returns the highest used percentage across windows that have not
@@ -105,13 +125,14 @@ func (p Profile) String() string {
 
 // Launch describes a process to start.
 type Launch struct {
-	Bin    string
-	Args   []string
-	Set    []string // KEY=VALUE
-	Unset  []string // variable names to remove from the inherited environment
-	Dir    string
-	Stdin  string
-	Notice string // optional message to show before an interactive launch
+	Bin     string
+	Args    []string
+	Set     []string // KEY=VALUE
+	Unset   []string // variable names to remove from the inherited environment
+	Dir     string
+	Stdin   string
+	Notice  string // optional message to show before an interactive launch
+	Cleanup func() // release per-launch resources after the process stops
 }
 
 // With returns a copy with extra arguments appended.
@@ -284,11 +305,24 @@ type Provider interface {
 	HeadlessLimits() []string
 }
 
+// OptionalCLI providers are discovered when installed, even in stores
+// created by a version of sr that predates the adapter.
+type OptionalCLI interface {
+	Installed() bool
+	Executable() string
+}
+
 var providers = map[string]Provider{}
 
 func Register(p Provider) { providers[p.Name()] = p }
 
-func Lookup(name string) (Provider, bool) { p, ok := providers[name]; return p, ok }
+func Lookup(name string) (Provider, bool) {
+	if name == "agy" {
+		name = "antigravity"
+	}
+	p, ok := providers[name]
+	return p, ok
+}
 
 func ProviderNames() []string {
 	var names []string

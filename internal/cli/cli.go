@@ -54,6 +54,7 @@ Options for "sr <provider>" and "sr exec" (anywhere before "--"):
   --sr-no-switch                  never switch accounts mid-session
 
 Providers: %s
+Antigravity also accepts the alias agy.
 `
 
 // Main runs sr and returns the process exit code.
@@ -72,6 +73,9 @@ func run(args []string) (int, error) {
 	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
 		fmt.Printf(usage, strings.Join(core.ProviderNames(), ", "))
 		return 0, nil
+	}
+	if args[0] == "_hook" {
+		return 0, hook()
 	}
 	st, err := store.Open()
 	if err != nil {
@@ -93,13 +97,14 @@ func run(args []string) (int, error) {
 		return 0, serve(st, rest)
 	case "daemon":
 		return daemonCmd(st, rest)
-	case "_hook":
-		return 0, hook()
 	case "_statusline":
 		claude.StatusLine(st, os.Stdin, os.Stdout)
 		return 0, nil
 	}
 	if p, ok := core.Lookup(cmd); ok {
+		if opt, optional := p.(core.OptionalCLI); optional && !opt.Installed() {
+			return 1, fmt.Errorf("%s needs %q on PATH. Install it and run sr login %s default", p.Name(), opt.Executable(), p.Name())
+		}
 		return agent(st, p, rest)
 	}
 	return 2, fmt.Errorf("unknown command %q (run `sr help`)", cmd)
@@ -136,9 +141,13 @@ func login(st *store.Store, args []string) (int, error) {
 	if err != nil {
 		return 2, err
 	}
+	optional, isOptional := p.(core.OptionalCLI)
+	if isOptional && !optional.Installed() {
+		return 1, fmt.Errorf("install %s and put %q on PATH before signing in", p.Name(), optional.Executable())
+	}
 	acct, err := st.Account(p.Name(), args[1])
 	if err != nil { // new account
-		if acct, err = st.AddAccount(core.Account{Provider: p.Name(), Name: args[1], AddedAt: time.Now()}); err != nil {
+		if acct, err = st.AddAccount(core.Account{Provider: p.Name(), Name: args[1], Native: isOptional && args[1] == "default", AddedAt: time.Now()}); err != nil {
 			return 1, err
 		}
 	}
@@ -262,9 +271,9 @@ func srFlags(st *store.Store, p core.Provider, args []string) (rest []string, op
 	return rest, opt, nil
 }
 
-func choose(st *store.Store, p core.Provider, opt supervisor.Options) (core.Account, error) {
+func choose(st *store.Store, p core.Provider, opt supervisor.Options, args ...string) (core.Account, error) {
 	if opt.Account == "" {
-		return pool.Pick(st, p, opt.Profile, nil)
+		return pool.Pick(st, p, opt.Profile, nil, args...)
 	}
 	acct, err := st.Account(p.Name(), opt.Account)
 	if err == nil {
@@ -282,7 +291,7 @@ func agent(st *store.Store, p core.Provider, args []string) (int, error) {
 		opt.ContinuePrompt = os.Getenv("SR_CONTINUE_PROMPT")
 		return supervisor.Run(st, p, rest, opt)
 	}
-	acct, err := choose(st, p, opt)
+	acct, err := choose(st, p, opt, rest...)
 	if err != nil {
 		return 1, err
 	}
@@ -444,11 +453,20 @@ func hook() error {
 	if err != nil {
 		return err
 	}
-	var compact json.RawMessage
-	if json.Unmarshal(in, &compact) != nil {
+	// Hooks may contain the user's prompt, environment and tool results.
+	// Retain only the fields needed for limit detection and session IDs.
+	var event map[string]json.RawMessage
+	if json.Unmarshal(in, &event) != nil {
 		return nil
 	}
-	line, _ := json.Marshal(compact)
+	for k := range event {
+		switch k {
+		case "hook_event_name", "session_id", "hookEventName", "sessionId", "conversationId", "rootConversationId", "agentId", "terminationReason", "error":
+		default:
+			delete(event, k)
+		}
+	}
+	line, _ := json.Marshal(event)
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err

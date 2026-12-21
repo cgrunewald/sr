@@ -269,7 +269,7 @@ func (s *Server) complete(ctx context.Context, p core.Provider, pl *plan, stream
 			acct, ok = pool.Available(s.Store, p, prev.Account, core.Profile{}) // its cache is warm
 		}
 		if !ok {
-			acct, err = pool.Pick(s.Store, p, core.Profile{}, tried)
+			acct, err = pool.Pick(s.Store, p, core.Profile{}, tried, "--model", pl.req.Model)
 		}
 		if err != nil {
 			if prev != nil && !p.ResumeForks() {
@@ -283,7 +283,7 @@ func (s *Server) complete(ctx context.Context, p core.Provider, pl *plan, stream
 		c := s.run(ctx, p, acct, pl, prev, func(text string) { sent = true; emit(text) })
 		if c.limited {
 			s.Store.UpdateUsage(acct.Provider, acct.Name, func(u *core.Usage) {
-				u.MarkLimited(time.Now(), 30*time.Minute)
+				pool.MarkLimited(p, u, []string{"--model", pl.req.Model}, time.Now(), 30*time.Minute)
 			})
 			if !sent || !stream { // the client has seen nothing of this choice yet
 				continue

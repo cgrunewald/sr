@@ -63,7 +63,7 @@ func Run(st *store.Store, p core.Provider, args []string, opt Options) (int, err
 			err = pool.Compatible(st, p, acct, opt.Profile)
 		}
 	} else {
-		acct, err = pool.PickInteractive(st, p, opt.Profile, nil)
+		acct, err = pool.PickInteractive(st, p, opt.Profile, nil, args...)
 	}
 	if err != nil {
 		return 1, err
@@ -108,6 +108,9 @@ func Run(st *store.Store, p core.Provider, args []string, opt Options) (int, err
 		cmd := l.Cmd(context.Background())
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		if err := cmd.Start(); err != nil {
+			if l.Cleanup != nil {
+				l.Cleanup()
+			}
 			release()
 			return 1, fmt.Errorf("starting %s: %w", l.Bin, err)
 		}
@@ -117,8 +120,11 @@ func Run(st *store.Store, p core.Provider, args []string, opt Options) (int, err
 		exited := make(chan error, 1)
 		go func() { exited <- cmd.Wait() }()
 
-		next, code := watch(st, p, acct, sess, cmd, events, exited, forward, opt)
+		next, code := watch(st, p, acct, sess, cmd, events, exited, forward, opt, args...)
 		cancel()
+		if l.Cleanup != nil {
+			l.Cleanup()
+		}
 		release()
 		os.Remove(sess.EventFile)
 		if next == nil {
@@ -135,7 +141,7 @@ func Run(st *store.Store, p core.Provider, args []string, opt Options) (int, err
 // returns the account to switch to (after stopping the agent), or nil and
 // the exit code.
 func watch(st *store.Store, p core.Provider, acct core.Account, sess *core.Session, cmd *exec.Cmd,
-	events <-chan core.Event, exited <-chan error, forward <-chan os.Signal, opt Options) (*core.Account, int) {
+	events <-chan core.Event, exited <-chan error, forward <-chan os.Signal, opt Options, args ...string) (*core.Account, int) {
 	for {
 		select {
 		case err := <-exited:
@@ -150,7 +156,7 @@ func watch(st *store.Store, p core.Provider, acct core.Account, sess *core.Sessi
 				st.SetWindows(acct.Provider, acct.Name, *ev.Usage)
 			case core.EventLimit:
 				st.UpdateUsage(acct.Provider, acct.Name, func(u *core.Usage) {
-					u.MarkLimited(time.Now(), opt.LimitFallback)
+					pool.MarkLimited(p, u, args, time.Now(), opt.LimitFallback)
 				})
 				if opt.NoSwitch {
 					continue
@@ -159,7 +165,7 @@ func watch(st *store.Store, p core.Provider, acct core.Account, sess *core.Sessi
 					notify("sr: " + acct.String() + " is at its limit, but the session id is unknown so it cannot be moved")
 					continue
 				}
-				next, err := pool.PickInteractive(st, p, sess.Profile, map[string]bool{acct.Name: true})
+				next, err := pool.PickInteractive(st, p, sess.Profile, map[string]bool{acct.Name: true}, args...)
 				if err != nil {
 					notify("sr: " + err.Error())
 					continue

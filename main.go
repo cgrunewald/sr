@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 
+	_ "sr/internal/agents"
 	"sr/internal/cli"
 	_ "sr/internal/codex" // registers the provider
 )

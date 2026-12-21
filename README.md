@@ -1,8 +1,15 @@
 # sr
 
-Run Claude Code and Codex across several subscription accounts. sr tracks each
-account's usage, starts every session on an account with headroom, and moves a
-running session to another account when the current one hits its limit.
+Run Claude Code, Codex, Google Antigravity and Grok Build across multiple
+subscription accounts. `sr` checks quota, picks an available login and can
+resume an interactive conversation on another account at a usage limit.
+
+| Start here | What you get |
+| --- | --- |
+| [Terminal](#install) | Install `sr` and run an agent from your shell. |
+| [API server](#api-server) | Serve chat completions, available models and account usage from your Mac or Linux machine. |
+| [SRClient for iOS and macOS](#srclient-for-ios-and-macos) | Add the [Swift package](Package.swift) to your own app. |
+| [SR Chat for iPhone and iPad](#sr-chat-for-iphone-and-ipad) | Open the included [SwiftUI project](Demo/SRChat) in Xcode and pair it with your server. |
 
 ## Install
 
@@ -16,7 +23,19 @@ sr --help
 You can also download a [prebuilt CLI](https://github.com/cgrunewald/sr/releases/latest)
 or build from a checkout with Go 1.23.2 or newer using `go build -o sr .`.
 
-Install the `claude` or `codex` CLI on your `PATH` for each provider you use.
+Install the CLI for each provider you use and put it on your `PATH`.
+
+| Provider | CLI | Start a session | Add an account |
+| --- | --- | --- | --- |
+| Claude Code | `claude` | `sr claude` | `sr login claude work` |
+| Codex | `codex` | `sr codex` | `sr login codex work` |
+| [Antigravity CLI](https://antigravity.google/docs/getting-started/) | `agy` | `sr antigravity` or `sr agy` | `sr login antigravity work` |
+| [Grok Build](https://docs.grok.com/build/overview) | `grok` | `sr grok` | `sr login grok work` |
+
+Use Antigravity CLI 1.5.22 or later for `agy usage --json` and the unified
+Grok Build 2.x CLI for `grok usage --json`. Desktop apps alone don't install
+these commands. The two new providers appear in `sr status` when their CLIs
+are available. Use `SR_AGY_BIN` or `SR_GROK_BIN` to select a specific binary.
 
 ## Use
 
@@ -36,10 +55,21 @@ sr remove claude work
 sr profile create claude lean  # see Profiles
 ```
 
-Your existing `claude` and `codex` logins are adopted as an account named
-`default` the first time sr runs; nothing is copied.
+The `default` account uses the CLI's own login. To sign in for the first time,
+use `sr login antigravity default` or `sr login grok default`. Use another name
+for a separate login. For example, resume a saved conversation with
 
-`sr status` asks Claude Code and Codex for current limits in parallel, without
+```sh
+sr agy --conversation <conversation-id>
+sr grok --resume <session-id>
+```
+
+Antigravity reports separate limits for Gemini and third-party models. The
+status table shows both groups. The account state and automatic selection
+use Gemini by default. An explicit `--model claude-…` or `--model gpt-…` on
+`sr agy` selects the third-party group.
+
+`sr status` asks the installed providers for current limits in parallel, without
 sending a model prompt. It saves the results for account selection and the
 usage API. If a CLI is unavailable, reports no usage, or misses the eight-second
 deadline, sr warns on stderr and keeps that account's previous numbers and
@@ -75,14 +105,14 @@ the message sent to a resumed session.
 
 ### What happens at the limit
 
-1. The provider reports the limit (Claude Code: a `StopFailure` hook with
-   `rate_limit`; Codex: `rate_limit_reached_type` or a usage-limit error in the
-   session log).
+1. The provider reports a limit. Claude Code and Grok send `StopFailure`,
+   Antigravity reports an error through `Stop`, and Codex records the limit
+   in the session log.
 2. sr benches that account until its window resets, and picks the available
    account with the most headroom.
 3. sr stops the agent, restores the terminal, and continues the conversation
    under the new account with the same profile and a "continue" prompt.
-   Claude forks the session and Codex resumes the existing session.
+   Claude and Grok fork the session. Codex and Antigravity resume by ID.
 
 If no other account has headroom the session is left running and sr sets the
 terminal title to say when the next account frees up.
@@ -113,25 +143,30 @@ giving each profile its own. sr never modifies `~/.codex`, which is why the
 adopted `default` Codex account only runs the default profile. sr picks an
 account that is free to run the requested profile.
 
+Antigravity and Grok profiles use `settings.json` and `config.toml`,
+respectively. Use a named login for a custom profile. One profile can be
+active per managed account. Keep the native CLI's login files out of profiles.
+
 ### API server
 
 `POST /v1/chat/completions`, `GET /v1/models`, `GET /v1/models/{id}`, plus
 sr's own `GET /v1/usage` (each account's subscription usage; times in Unix
 seconds), `GET /v1/discover` (other sr servers on the tailnet) and the
-unauthenticated `GET /.well-known/sr` (identifies an sr server by host name). Each
-request runs `claude -p` or `codex exec` under an account from the pool and
-retries on another account if the first is limited. Models: `claude/default`,
-`claude/<model>`, `codex/default`, `codex/<model>`, or a bare model name with a
-known prefix (`sonnet`, `gpt-5`, ...).
+unauthenticated `GET /.well-known/sr` (identifies an sr server by host name).
+Each request runs the provider CLI and retries on another login if it reaches a
+limit before sending a reply. Pass `claude/default`, `codex/default`,
+`antigravity/default` or `grok/default`. A specific model uses
+`<provider>/<model>`. Bare `gemini-` and `grok-` model names route to
+Antigravity and Grok respectively.
 
 | Feature | Support |
 |---|---|
-| `stream`, `stream_options.include_usage` | SSE chunks. Claude streams token deltas; Codex sends each message whole. |
-| `tools`, `tool_choice`, `parallel_tool_calls`, tool result messages | Yes, for both providers, including streaming. Legacy `functions` / `function_call` too. |
+| `stream`, `stream_options.include_usage` | SSE chunks. Claude streams token deltas. The other adapters send completed messages. |
+| `tools`, `tool_choice`, `parallel_tool_calls`, tool result messages | Supported through the chat message format, including streaming. |
 | Image input (`image_url`: data or http(s) URL; PNG, JPEG, GIF, WebP) | Yes |
 | `response_format`: `json_object`, `json_schema` | Yes. The schema is enforced by the CLI (`--json-schema`, `--output-schema`) unless tools are also offered. |
 | `stop` | Yes; the run is ended at the stop sequence. |
-| `max_tokens`, `max_completion_tokens` | Claude: yes, and like `max_completion_tokens` the cap includes thinking, so a very small cap can return no text. Codex: ignored. |
+| `max_tokens`, `max_completion_tokens` | Claude: yes, and like `max_completion_tokens` the cap includes thinking, so a very small cap can return no text. Other providers ignore the cap. |
 | `n` | Up to 8, generated one after another. |
 | `reasoning_effort` | Passed to the CLI. |
 | `usage` | Prompt (with `cached_tokens`), completion and total tokens. Completion tokens are 0 when a stop sequence ends the run. |
@@ -140,22 +175,22 @@ known prefix (`sonnet`, `gpt-5`, ...).
 
 How it works, and what follows from that:
 
-- The API is stateless (every request carries its whole conversation), but
-  the history is not resent to the model each turn. See
-  [Prompt caching](#prompt-caching).
+- Clients send the whole conversation on each request. Claude and Codex can
+  reuse prior turns through [prompt caching](#prompt-caching). Antigravity
+  and Grok receive the full transcript on each request.
 - Function calling is a reply format the model is instructed to use, which sr
   parses back into `tool_calls`. A model that ignores the format produces
   ordinary text instead.
 - Requests use the default profile and run with the CLI's own tools disabled
-  (Claude) or in a read-only sandbox (Codex). Your Claude Code hooks do not
-  run for API requests.
+  (Claude) or in a read-only sandbox (Codex). The Claude adapter disables Claude Code hooks for API requests. For text chat, sr supplies Antigravity with a
+  tool-denial hook and deny rules, and restricts Grok's tool list.
 - `GET /v1/usage` reads saved usage. Run `sr status` on the server to refresh
   all accounts. Interactive sessions update their own usage, as do Claude
   API requests.
 
 #### Prompt caching
 
-Both providers cache a request's prefix, and a long conversation costs far
+Claude and Codex cache a request's prefix, and a long conversation costs far
 less against a subscription when its history is read from that cache. The
 cache only matches history sent as real turns, so sr keeps each conversation
 as a saved CLI session:
@@ -203,7 +238,7 @@ sr daemon uninstall
 0600, and reused by later installs), starts the service, and keeps it running
 across logins and crashes. Run it again to change the address. The service
 runs the `sr` binary at the path it was installed from, with the `PATH` in
-effect at install time so it can find `claude` and `codex`.
+effect at install time so it can find your provider CLIs.
 
 #### On a tailnet
 
@@ -242,37 +277,47 @@ the certificate, is the simplest safe setup. On Linux, `loginctl enable-linger
 $USER` keeps the service running while you are logged out; logs are in
 `journalctl --user -u dev.sr.serve`. On macOS they are in `~/.sr/daemon.log`.
 
-### iOS and macOS apps: SRClient
+## SRClient for iOS and macOS
 
-This repository is also a Swift package. Add it in Xcode (File > Add Package
-Dependencies) or in `Package.swift`, and import `SRClient`. It has no
-dependencies and supports iOS 16, macOS 13, tvOS 16, watchOS 9 and visionOS 1.
+[SRClient](Sources/SRClient) is a dependency-free Swift 6 package in this
+repository. It supports iOS 16, macOS 13, tvOS 16, watchOS 9 and visionOS 1
+or later. The agent CLIs run on your server. Your app needs only the server
+URL and its API key.
+
+In Xcode, choose **File → Add Package Dependencies**, enter
+`https://github.com/cgrunewald/sr.git` and add **SRClient** to your app target.
+For a Swift package, add the dependency and product to your manifest.
 
 ```swift
+// In Package.dependencies
+.package(url: "https://github.com/cgrunewald/sr.git", from: "0.3.0")
+
+// In your target's dependencies
+.product(name: "SRClient", package: "sr")
+```
+
+Run [the server](#api-server) first. Pass the `sr://pair` link from
+`sr daemon pair` to this example. It lists models, streams a reply and
+checks account usage.
+
+```swift
+import Foundation
 import SRClient
 
-let sr = SRClient(baseURL: URL(string: "https://my-mac.tailnet.ts.net:8787")!, apiKey: key)
+func tryServer(pairingURL: URL) async throws {
+    guard let pairing = PairingLink(pairingURL) else { throw URLError(.badURL) }
+    let client = SRClient(baseURL: pairing.serverURL, apiKey: pairing.apiKey)
+    let models = try await client.models()
+    for model in models { print(model.id) }
 
-// Chat, streamed
-var text = ""
-for try await chunk in sr.chatStream(.init(model: "claude/default", messages: [.user("Hello")])) {
-    text += chunk.text
-}
-
-// Whole reply, with an image and a tool
-let weather = Tool(name: "get_weather", description: "Current weather for a city",
-                   parameters: ["type": "object", "properties": ["city": ["type": "string"]], "required": ["city"]])
-let reply = try await sr.chat(.init(
-    model: "codex/default",
-    messages: [.user([.text("Where is this, and what's the weather there?"), .image(jpegData)])],
-    tools: [weather]))
-if let call = reply.message?.toolCalls?.first {
-    // run it, then send .tool(callID: call.id, content: result) back in the next request
-}
-
-// Subscription usage of every account on the server
-for account in try await sr.usage() {
-    print(account.id, account.isAvailable, account.mostUsedWindow?.usedPercent ?? 0)
+    // Choose a model whose CLI is installed and signed in on the server.
+    let request = ChatRequest(model: "claude/default", messages: [.user("Hello")])
+    for try await chunk in client.chatStream(request) {
+        print(chunk.text, terminator: "")
+    }
+    for account in try await client.usage() {
+        print(account.id, account.isAvailable, account.updatedAt as Any)
+    }
 }
 ```
 
@@ -284,7 +329,7 @@ for account in try await sr.usage() {
 - `PairingLink` parses the link from `sr daemon pair`; `discover()` lists the
   other sr servers on the tailnet and `identity()` checks an address without a key.
 - Check `AccountUsage.updatedAt` for freshness. Run `sr status` on the server
-  to refresh both providers.
+  to refresh all providers.
 - Store the API key in the Keychain. iOS blocks plain `http://` to other
   machines by default (App Transport Security), so serve HTTPS; for a server
   on the local network you can instead set `NSAllowsLocalNetworking`.
@@ -294,36 +339,37 @@ swift test                                                               # stubb
 SR_LIVE_URL=http://127.0.0.1:8787 SR_LIVE_KEY=... swift test --filter Live   # against a running server
 ```
 
-### Demo app: SR Chat
+## SR Chat for iPhone and iPad
 
-`Demo/SRChat` is a SwiftUI chat app built on SRClient: threads with search,
-rename and delete, streamed replies with Markdown and code blocks, a model
-picker fed by the server, image attachments, stop and regenerate, a
-subscription usage screen, and a servers screen with tailnet discovery. It
-uses a split view, so the thread list sits beside the conversation on an
-unfolded iPhone Duo or an iPad and collapses to a stack when narrow. Threads
-are stored on the device with SwiftData; API keys are in the Keychain.
+[SR Chat](Demo/SRChat) is a SwiftUI demo for **iOS 17 or later**. The
+checked-in Xcode project links the local package. It includes streaming
+chat, a model picker, subscription usage, image attachments and server
+discovery. Threads are saved on the device with SwiftData. Server keys are
+stored in the Keychain.
 
-```
-cd Demo/SRChat
-xcodegen generate            # only after editing project.yml
-open SRChat.xcodeproj        # pick your team under Signing & Capabilities, then run
-```
+1. On the machine with your signed-in CLIs, follow the [tailnet setup](#on-a-tailnet)
+   and run `sr daemon pair`. Keep the resulting link and QR code private.
+2. Clone the repository and open the included project.
 
-To connect: run `sr daemon install --tailscale` and `sr daemon pair` on the
-server, make sure the phone is connected in the Tailscale app, and scan the
-code in SR Chat (or open the link on the phone, or paste it).
+   ```sh
+   git clone https://github.com/cgrunewald/sr.git
+   cd sr
+   open Demo/SRChat/SRChat.xcodeproj
+   ```
 
-`SRChatUITests` drives the whole flow against a real server:
+3. Choose the **SRChat** scheme. Select a simulator or choose your signing team
+   under **Signing & Capabilities** for a physical device. Run the app.
+4. Connect the device to the same tailnet, then scan the QR code or paste the
+   pairing link. Pick a model from a provider configured on the server.
 
-```
-TEST_RUNNER_SR_PAIR_LINK="$(sr daemon pair | grep '^sr://')" \
-  xcodebuild test -project SRChat.xcodeproj -scheme SRChat -destination 'platform=iOS Simulator,name=iPhone Duo'
-```
+Only regenerate the project with `xcodegen generate` in `Demo/SRChat` after
+editing `project.yml`. Run `swift test` at the repo root for the
+[client tests](Tests/SRClientTests). The [UI tests](Demo/SRChat/SRChatUITests)
+need a live server and `TEST_RUNNER_SR_PAIR_LINK`.
 
 ## Where things live
 
-sr never stores tokens. State is under `~/.sr` (override with `SR_HOME`):
+Each CLI manages its own credentials. State is under `~/.sr` (override with `SR_HOME`):
 
 | Path | Contents |
 |---|---|
@@ -343,8 +389,14 @@ sr never stores tokens. State is under `~/.sr` (override with `SR_HOME`):
 | Token on Linux | `.credentials.json`, mode 0600, in the account directory | system keyring, else a 0600 `auth.json` in the account directory |
 | Shared across accounts | settings, history and plugins by symlink. Managed logins keep their own `.claude.json` identity and usage caches | everything in `~/.codex` except the login and the app-server daemon, by symlink |
 
-The `default` accounts use each tool's own storage unchanged, so Codex's
-default login stays wherever Codex already keeps it.
+Grok uses a separate `GROK_HOME` for each named login and links its sessions
+directory to the native history. A temporary hook records session starts and
+rate-limit failures. Antigravity uses a private home and credential scope per
+managed login. It shares conversation files, artifacts and the summary index.
+Interactive launches use an isolated hook configuration and `--no-server` so
+they don't attach to another login's server. Commands spawned by Antigravity
+also see the isolated `HOME`. Remote sessions and explicit server connections
+run directly without automatic handoff.
 
 ## Design
 
@@ -352,6 +404,7 @@ default login stays wherever Codex already keeps it.
 internal/core        Account, Usage, Provider interface, events
 internal/store       ~/.sr state
 internal/pool        account selection (pluggable Strategy)
+internal/agents      Antigravity CLI and Grok Build providers
 internal/claude      Claude Code provider
 internal/codex       Codex provider
 internal/supervisor  interactive session loop: watch, stop, resume

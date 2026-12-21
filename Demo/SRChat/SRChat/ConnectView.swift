@@ -27,7 +27,7 @@ struct ConnectView: View {
         Form {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("Use your Claude and Codex subscriptions from this device.", systemImage: "bubble.left.and.text.bubble.right")
+                    Label("Connect to the agent CLIs on your server.", systemImage: "bubble.left.and.text.bubble.right")
                         .font(.headline)
                     Text("On the computer that runs sr, on your tailnet:")
                         .foregroundStyle(.secondary)

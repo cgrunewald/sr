@@ -96,21 +96,51 @@ func (s *Store) fill(as []core.Account) []core.Account {
 	return as
 }
 
-// Accounts returns all accounts. On first use it adopts each provider's
-// existing login as a native account named "default".
+// Accounts also discovers newly installed optional CLIs in an existing store.
+// Explicitly forgotten native accounts stay forgotten.
 func (s *Store) Accounts() ([]core.Account, error) {
 	var as []core.Account
 	err := locked(s.accountsPath(), func() error {
 		err := readJSON(s.accountsPath(), &as)
-		if errors.Is(err, os.ErrNotExist) {
-			for _, p := range core.ProviderNames() {
-				as = append(as, core.Account{Provider: p, Name: "default", Native: true, AddedAt: time.Now()})
+		first := errors.Is(err, os.ErrNotExist)
+		if err != nil && !first {
+			return err
+		}
+		changed := first
+		seen := map[string]bool{}
+		for _, a := range as {
+			if a.Name == "default" {
+				seen[a.Provider] = true
 			}
+		}
+		for _, name := range core.ProviderNames() {
+			if seen[name] {
+				continue
+			}
+			p, _ := core.Lookup(name)
+			if opt, ok := p.(core.OptionalCLI); ok {
+				if !opt.Installed() {
+					continue
+				}
+				if _, err := os.Stat(s.forgotten(name)); !os.IsNotExist(err) {
+					continue
+				}
+			} else if !first {
+				continue
+			}
+			as = append(as, core.Account{Provider: name, Name: "default", Native: true, AddedAt: time.Now()})
+			changed = true
+		}
+		if changed {
 			return writeJSON(s.accountsPath(), as)
 		}
-		return err
+		return nil
 	})
 	return s.fill(as), err
+}
+
+func (s *Store) forgotten(provider string) string {
+	return filepath.Join(s.Root, "accounts", provider, ".forgot-native")
 }
 
 func (s *Store) Account(provider, name string) (core.Account, error) {
@@ -165,6 +195,17 @@ func (s *Store) RemoveAccount(provider, name string) error {
 		for _, x := range as {
 			if x.Provider != provider || x.Name != name {
 				keep = append(keep, x)
+				continue
+			}
+			p, _ := core.Lookup(provider)
+			if _, optional := p.(core.OptionalCLI); x.Native && optional {
+				path := s.forgotten(provider)
+				if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+					return err
+				}
+				if err := os.WriteFile(path, nil, 0600); err != nil {
+					return err
+				}
 			}
 		}
 		if len(keep) == len(as) {
@@ -208,6 +249,12 @@ func (s *Store) SetWindows(provider, name string, fresh core.Usage) error {
 			u.Plan = fresh.Plan
 		}
 		u.UpdatedAt = time.Now()
+		for prefix, until := range u.GroupLimits {
+			g := fresh.ForGroup(prefix)
+			if !until.After(u.UpdatedAt) || (len(g.Windows) > 0 && g.MaxUsed(u.UpdatedAt) < 90) {
+				delete(u.GroupLimits, prefix)
+			}
+		}
 		// An explicit limit takes precedence over reported percentages.
 		if !fresh.LimitedUntil.IsZero() {
 			u.LimitedUntil = fresh.LimitedUntil
