@@ -1,4 +1,5 @@
 import Foundation
+import SRChatUI
 import SwiftData
 
 /// A paired sr server. Its API key lives in the Keychain under `id`.
@@ -58,5 +59,11 @@ import SwiftData
         self.text = text
         self.images = images
         createdAt = .now
+    }
+}
+
+extension StoredMessage {
+    var displayMessage: SRChatMessage {
+        SRChatMessage(id: id, role: isUser ? .user : .assistant, text: text, images: images, failure: failure)
     }
 }
