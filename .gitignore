@@ -1,0 +1,5 @@
+/sr
+/.build/
+/.swiftpm/
+xcuserdata/
+.DS_Store

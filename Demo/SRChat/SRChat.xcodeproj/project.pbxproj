@@ -1,0 +1,489 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		058145ABBC4DCA429A4AF59E /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1470E285353C48EE40C8C0 /* ConnectView.swift */; };
+		0C758F949FDD7DC018448386 /* SRChatUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 552A32FE148243D30A29800A /* SRChatUITests.swift */; };
+		0EFCD8B5F1AE4037DDD2E833 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B89239B22EBA2D2F83D85E96 /* Keychain.swift */; };
+		6BD160862F6E726DA86FEB96 /* MarkdownText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F4AF1EDB128296755DCF478 /* MarkdownText.swift */; };
+		761C4C2357B119027F26FFB3 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60FDA2A3387C2BC8493FC61 /* Models.swift */; };
+		877E18E37AAFC21B57BA6321 /* SRClient in Frameworks */ = {isa = PBXBuildFile; productRef = 5C56BFEED9BA22076CEF8325 /* SRClient */; };
+		9D30FD1C749E873E7AA9B8F3 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F2DED6E1417B40AA5C7E503 /* ChatView.swift */; };
+		9EA90F49138D365FDEEB2606 /* SRChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 241A18134762546553FDA01A /* SRChatApp.swift */; };
+		A35807CA2BE4D4E89283295D /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64F5C8BBE9140B917EA09A42 /* AppModel.swift */; };
+		AF7D88E01512896913076D4C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 15DC6DB5AD28D0A9047D4748 /* Assets.xcassets */; };
+		B184598DE69188EF66825F83 /* UsageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07430AF13B34EFBDDCE0FDC0 /* UsageView.swift */; };
+		E9632F38D7627E99062876FC /* ThreadListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D7A31DA8B6A1622548026EF /* ThreadListView.swift */; };
+		F081A870A74210307662DA2F /* ServersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE13194DC8F1D202CD09574A /* ServersView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6E32E240172FA3DAEA8548A9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5D74BA8C5B07429F3F99ACB4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 960AE410B3A7E0A134F4EB10;
+			remoteInfo = SRChat;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0104EF4F1EF3321CB47D3AE5 /* SRChat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SRChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		07430AF13B34EFBDDCE0FDC0 /* UsageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageView.swift; sourceTree = "<group>"; };
+		0F2DED6E1417B40AA5C7E503 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+		15DC6DB5AD28D0A9047D4748 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		241A18134762546553FDA01A /* SRChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SRChatApp.swift; sourceTree = "<group>"; };
+		4F4AF1EDB128296755DCF478 /* MarkdownText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownText.swift; sourceTree = "<group>"; };
+		552A32FE148243D30A29800A /* SRChatUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SRChatUITests.swift; sourceTree = "<group>"; };
+		5D7A31DA8B6A1622548026EF /* ThreadListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadListView.swift; sourceTree = "<group>"; };
+		64F5C8BBE9140B917EA09A42 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		769DE896D2EE48BD2470A871 /* SRChatUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SRChatUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D1470E285353C48EE40C8C0 /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
+		8387B51582744032A608ED99 /* sr */ = {isa = PBXFileReference; lastKnownFileType = folder; name = sr; path = ../..; sourceTree = SOURCE_ROOT; };
+		B89239B22EBA2D2F83D85E96 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		E3AE5B89B3281748A1D92805 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		EE13194DC8F1D202CD09574A /* ServersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServersView.swift; sourceTree = "<group>"; };
+		F60FDA2A3387C2BC8493FC61 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BC33C4B142FFFA073A2F4B44 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				877E18E37AAFC21B57BA6321 /* SRClient in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4545CC39435A261E54964D3F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0104EF4F1EF3321CB47D3AE5 /* SRChat.app */,
+				769DE896D2EE48BD2470A871 /* SRChatUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7EFBF3BA3971D78E6B1CBDDC /* SRChatUITests */ = {
+			isa = PBXGroup;
+			children = (
+				552A32FE148243D30A29800A /* SRChatUITests.swift */,
+			);
+			path = SRChatUITests;
+			sourceTree = "<group>";
+		};
+		A088721172ABD359749C092F /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				8387B51582744032A608ED99 /* sr */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		DBD22362BD2524F305AF1675 /* SRChat */ = {
+			isa = PBXGroup;
+			children = (
+				64F5C8BBE9140B917EA09A42 /* AppModel.swift */,
+				15DC6DB5AD28D0A9047D4748 /* Assets.xcassets */,
+				0F2DED6E1417B40AA5C7E503 /* ChatView.swift */,
+				7D1470E285353C48EE40C8C0 /* ConnectView.swift */,
+				E3AE5B89B3281748A1D92805 /* Info.plist */,
+				B89239B22EBA2D2F83D85E96 /* Keychain.swift */,
+				4F4AF1EDB128296755DCF478 /* MarkdownText.swift */,
+				F60FDA2A3387C2BC8493FC61 /* Models.swift */,
+				EE13194DC8F1D202CD09574A /* ServersView.swift */,
+				241A18134762546553FDA01A /* SRChatApp.swift */,
+				5D7A31DA8B6A1622548026EF /* ThreadListView.swift */,
+				07430AF13B34EFBDDCE0FDC0 /* UsageView.swift */,
+			);
+			path = SRChat;
+			sourceTree = "<group>";
+		};
+		FA09D802A9607AC89051774B = {
+			isa = PBXGroup;
+			children = (
+				A088721172ABD359749C092F /* Packages */,
+				DBD22362BD2524F305AF1675 /* SRChat */,
+				7EFBF3BA3971D78E6B1CBDDC /* SRChatUITests */,
+				4545CC39435A261E54964D3F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		960AE410B3A7E0A134F4EB10 /* SRChat */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 75F8758DEA0E5A6BEC6A7510 /* Build configuration list for PBXNativeTarget "SRChat" */;
+			buildPhases = (
+				1261F55B9C32248CC2A5432C /* Sources */,
+				A1551DDFE5A4BC8B22E2274B /* Resources */,
+				BC33C4B142FFFA073A2F4B44 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SRChat;
+			packageProductDependencies = (
+				5C56BFEED9BA22076CEF8325 /* SRClient */,
+			);
+			productName = SRChat;
+			productReference = 0104EF4F1EF3321CB47D3AE5 /* SRChat.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D956FACBEC9377E75DE9FB38 /* SRChatUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 837FE9C7DDB05DC41B90467F /* Build configuration list for PBXNativeTarget "SRChatUITests" */;
+			buildPhases = (
+				4B816BFDD6AF57F3785D531A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AE7F24786DF10F9438CCA946 /* PBXTargetDependency */,
+			);
+			name = SRChatUITests;
+			packageProductDependencies = (
+			);
+			productName = SRChatUITests;
+			productReference = 769DE896D2EE48BD2470A871 /* SRChatUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5D74BA8C5B07429F3F99ACB4 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					960AE410B3A7E0A134F4EB10 = {
+						ProvisioningStyle = Automatic;
+					};
+					D956FACBEC9377E75DE9FB38 = {
+						TestTargetID = 960AE410B3A7E0A134F4EB10;
+					};
+				};
+			};
+			buildConfigurationList = 21F765851B27A9A2900D5E85 /* Build configuration list for PBXProject "SRChat" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = FA09D802A9607AC89051774B;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6E8FD8C0DC8930893973AF98 /* XCLocalSwiftPackageReference "../.." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4545CC39435A261E54964D3F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				960AE410B3A7E0A134F4EB10 /* SRChat */,
+				D956FACBEC9377E75DE9FB38 /* SRChatUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1551DDFE5A4BC8B22E2274B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AF7D88E01512896913076D4C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1261F55B9C32248CC2A5432C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A35807CA2BE4D4E89283295D /* AppModel.swift in Sources */,
+				9D30FD1C749E873E7AA9B8F3 /* ChatView.swift in Sources */,
+				058145ABBC4DCA429A4AF59E /* ConnectView.swift in Sources */,
+				0EFCD8B5F1AE4037DDD2E833 /* Keychain.swift in Sources */,
+				6BD160862F6E726DA86FEB96 /* MarkdownText.swift in Sources */,
+				761C4C2357B119027F26FFB3 /* Models.swift in Sources */,
+				9EA90F49138D365FDEEB2606 /* SRChatApp.swift in Sources */,
+				F081A870A74210307662DA2F /* ServersView.swift in Sources */,
+				E9632F38D7627E99062876FC /* ThreadListView.swift in Sources */,
+				B184598DE69188EF66825F83 /* UsageView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B816BFDD6AF57F3785D531A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0C758F949FDD7DC018448386 /* SRChatUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AE7F24786DF10F9438CCA946 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 960AE410B3A7E0A134F4EB10 /* SRChat */;
+			targetProxy = 6E32E240172FA3DAEA8548A9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		021746CB905517DC09E978B9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = SRChat/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sr.chat.demo;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0BA364669ECDBCBACBE84B17 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sr.chat.demo.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SRChat;
+			};
+			name = Release;
+		};
+		1299CC7C10D29A2998F7605C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		62ED7B4080B546C5F6A9F2FB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		B6D6DEA4390D3EF5042BEAA9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sr.chat.demo.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SRChat;
+			};
+			name = Debug;
+		};
+		D4C19B1FA58519C117FF73B6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = SRChat/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sr.chat.demo;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		21F765851B27A9A2900D5E85 /* Build configuration list for PBXProject "SRChat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				62ED7B4080B546C5F6A9F2FB /* Debug */,
+				1299CC7C10D29A2998F7605C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		75F8758DEA0E5A6BEC6A7510 /* Build configuration list for PBXNativeTarget "SRChat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				021746CB905517DC09E978B9 /* Debug */,
+				D4C19B1FA58519C117FF73B6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		837FE9C7DDB05DC41B90467F /* Build configuration list for PBXNativeTarget "SRChatUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B6D6DEA4390D3EF5042BEAA9 /* Debug */,
+				0BA364669ECDBCBACBE84B17 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		6E8FD8C0DC8930893973AF98 /* XCLocalSwiftPackageReference "../.." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5C56BFEED9BA22076CEF8325 /* SRClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SRClient;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5D74BA8C5B07429F3F99ACB4 /* Project object */;
+}
