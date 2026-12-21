@@ -6,16 +6,13 @@ running session to another account when the current one hits its limit.
 
 ## Install
 
-On macOS or Linux, install the CLI with [Homebrew](https://brew.sh/).
-Git needs read access to both `cgrunewald/homebrew-tap` and `cgrunewald/sr`.
-If you use the GitHub CLI, run `gh auth login` and `gh auth setup-git` once.
+On macOS or Linux, install the CLI from the [Homebrew tap](https://github.com/cgrunewald/homebrew-tap).
 
 ```sh
 brew install cgrunewald/tap/sr
 sr --help
 ```
 
-For help with private repository access, see the [tap instructions](https://github.com/cgrunewald/homebrew-tap#readme).
 You can also download a [prebuilt CLI](https://github.com/cgrunewald/sr/releases/latest)
 or build from a checkout with Go 1.23.2 or newer using `go build -o sr .`.
 
@@ -345,3 +342,7 @@ unchanged. Everything that needs an account calls `pool.Pick`.
 go test ./...
 SR_LIVE=1 go test ./internal/codex -run Live   # runs the real codex CLI once
 ```
+
+## License
+
+[MIT](LICENSE)
