@@ -143,7 +143,7 @@ func (Provider) NewProfile(dir string, from *core.Profile) error {
 }
 
 func (Provider) Base(a core.Account, pr core.Profile) (core.Launch, error) {
-	l := core.Launch{Bin: bin(), Set: []string{"SR_CODEX_BASE_HOME=" + baseHome()}}
+	l := accountLaunch(a)
 	if a.Native {
 		if !pr.IsDefault() {
 			return l, fmt.Errorf("%s runs in Codex's own home directory and can only use the default profile; sign in a second account with `sr login codex <name>` to use profiles", a)
@@ -153,6 +153,16 @@ func (Provider) Base(a core.Account, pr core.Profile) (core.Launch, error) {
 	if err := syncHome(a.Home, pr); err != nil {
 		return l, err
 	}
+	return l, nil
+}
+
+// Selecting a login is separate from applying a profile. A usage query must
+// leave the symlinks of any running session alone.
+func accountLaunch(a core.Account) core.Launch {
+	l := core.Launch{Bin: bin(), Set: []string{"SR_CODEX_BASE_HOME=" + baseHome()}}
+	if a.Native {
+		return l
+	}
 	l.Set = append(l.Set, "CODEX_HOME="+a.Home)
 	// macOS always has a Keychain. Linux may have no secret service (for
 	// example over SSH), where "auto" falls back to a 0600 file.
@@ -161,7 +171,7 @@ func (Provider) Base(a core.Account, pr core.Profile) (core.Launch, error) {
 		mode = "keyring"
 	}
 	l.Args = []string{"-c", fmt.Sprintf("cli_auth_credentials_store=%q", mode)}
-	return l, nil
+	return l
 }
 
 var subcommands = core.Set("exec", "e", "review", "login", "logout", "mcp", "mcp-server", "app-server",

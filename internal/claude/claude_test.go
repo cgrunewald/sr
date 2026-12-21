@@ -55,9 +55,10 @@ func TestParseStream(t *testing.T) {
 }
 
 func TestInteractiveResume(t *testing.T) {
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	p := Provider{}
 	acct := core.Account{Provider: "claude", Name: "work", Home: t.TempDir()}
-	l, err := p.Interactive(acct, &core.Session{}, []string{"--model", "opus", "-c", "do the thing"},
+	l, err := p.Interactive(acct, &core.Session{}, []string{"--allow-dangerously-skip-permissions", "--model", "opus", "--resume", "old", "--fork-session", "do the thing"},
 		&core.Resume{SessionID: "S1", Prompt: "continue"})
 	if err != nil {
 		t.Fatal(err)
@@ -65,12 +66,60 @@ func TestInteractiveResume(t *testing.T) {
 	if l.Args[0] != "--settings" {
 		t.Fatalf("settings must be passed again on resume: %q", l.Args)
 	}
-	want := []string{"--resume", "S1", "--model", "opus", "--", "continue"}
+	want := []string{"--resume", "S1", "--fork-session", "--allow-dangerously-skip-permissions", "--model", "opus", "--", "continue"}
 	if got := l.Args[2:]; !reflect.DeepEqual(got, want) {
 		t.Fatalf("args %q, want %q", got, want)
 	}
 	if got := l.Set[0]; got != "CLAUDE_SECURESTORAGE_CONFIG_DIR="+acct.Home {
 		t.Fatalf("account env %q", got)
+	}
+}
+
+func TestResumeAcrossAccounts(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", base)
+	const id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+	project := filepath.Join(base, "projects", "sample")
+	if err := os.MkdirAll(project, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write := func(path, content string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(project, id+".jsonl"), `{"type":"session-owner","accountUuid":"first","organizationUuid":"org"}`)
+	write(filepath.Join(base, ".claude.json"), `{"hasCompletedOnboarding":true,"oauthAccount":{"accountUuid":"first","organizationUuid":"org"},"cachedUsageUtilization":{"seven_day":100}}`)
+	write(filepath.Join(base, "settings.json"), "{}")
+	a := core.Account{Name: "work", Home: t.TempDir()}
+	pr := core.Profile{}
+	p := Provider{}
+	dir, err := accountConfig(a, pr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"projects", "settings.json"} {
+		if src, err := os.Readlink(filepath.Join(dir, name)); err != nil || src != filepath.Join(base, name) {
+			t.Fatalf("missing shared %s: %s, %v", name, src, err)
+		}
+	}
+	state := filepath.Join(dir, ".claude.json")
+	if b, err := os.ReadFile(state); err != nil || strings.TrimSpace(string(b)) != `{"hasCompletedOnboarding":true}` {
+		t.Fatalf("incorrect private state: %s %v", b, err)
+	}
+	write(state, `{"oauthAccount":{"accountUuid":"second","organizationUuid":"org"}}`)
+	args := []string{"--allow-dangerously-skip-permissions", "--resume", id, "--effort", "high"}
+	l, err := p.Interactive(a, &core.Session{}, args, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := append([]string{"--fork-session"}, args...); !reflect.DeepEqual(l.Args[2:], want) {
+		t.Fatalf("got %q, want %q", l.Args[2:], want)
+	}
+	if shouldFork(core.Account{Native: true}, pr, args) || shouldFork(a, pr, append(args, "--fork-session")) ||
+		shouldFork(a, pr, []string{"--", "--resume", id}) || !shouldFork(a, pr, []string{"--resume=" + id}) {
+		t.Fatal("unexpected fork decision")
 	}
 }
 
@@ -128,9 +177,10 @@ func TestStreamParserCapAndSchema(t *testing.T) {
 }
 
 func TestProfileEnvironment(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
 	p := Provider{}
-	pr := core.Profile{Name: "lean", Dir: "/profiles/lean"}
+	pr := core.Profile{Name: "lean", Dir: t.TempDir()}
 	env := func(a core.Account, pr core.Profile) map[string]string {
 		l, err := p.Base(a, pr)
 		if err != nil {
@@ -145,7 +195,7 @@ func TestProfileEnvironment(t *testing.T) {
 	}
 	// A managed account keeps its own credential whatever the profile.
 	managed := env(core.Account{Name: "work", Home: t.TempDir()}, pr)
-	if managed["CLAUDE_CONFIG_DIR"] != pr.Dir || managed[secureDirVar] == "" || managed[secureDirVar] == pr.Dir {
+	if managed["CLAUDE_CONFIG_DIR"] != filepath.Join(managed[secureDirVar], "config", "lean") || managed[secureDirVar] == "" || managed[secureDirVar] == pr.Dir {
 		t.Fatalf("managed: %v", managed)
 	}
 	// The native login must stay keyed to the default config directory.

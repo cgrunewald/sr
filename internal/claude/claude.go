@@ -3,10 +3,9 @@
 // Account isolation: Claude Code keys its stored login (Keychain entry on
 // macOS, .credentials.json on Linux) to CLAUDE_SECURESTORAGE_CONFIG_DIR when
 // that variable is set, independently of CLAUDE_CONFIG_DIR. sr points it at
-// the account's directory, so accounts differ only in credentials while
-// settings and session history stay shared, which is what lets a session
-// resume under another account. The variable is undocumented (verified
-// against Claude Code 2.1.326).
+// the account's directory. Claude also caches identity and usage in
+// .claude.json, so managed logins need private config state even when
+// settings and session history are shared.
 package claude
 
 import (
@@ -50,6 +49,18 @@ func (Provider) ExclusiveProfile() bool { return false }
 // Base selects the credential with the secure-storage variable and the
 // profile with CLAUDE_CONFIG_DIR; the two are independent.
 func (Provider) Base(a core.Account, pr core.Profile) (core.Launch, error) {
+	dir := pr.Dir
+	if !a.Native {
+		var err error
+		dir, err = accountConfig(a, pr)
+		if err != nil {
+			return core.Launch{}, err
+		}
+	}
+	return loginLaunch(a, dir), nil
+}
+
+func loginLaunch(a core.Account, dir string) core.Launch {
 	l := core.Launch{
 		Bin: bin(),
 		// These would override the subscription login.
@@ -57,11 +68,8 @@ func (Provider) Base(a core.Account, pr core.Profile) (core.Launch, error) {
 	}
 	switch {
 	case !a.Native:
-		if err := os.MkdirAll(a.Home, 0o700); err != nil {
-			return l, err
-		}
 		l.Set = []string{secureDirVar + "=" + a.Home}
-	case pr.IsDefault():
+	case dir == "":
 		l.Unset = append(l.Unset, secureDirVar)
 	default:
 		// The native login is keyed to the user's own config directory;
@@ -69,10 +77,10 @@ func (Provider) Base(a core.Account, pr core.Profile) (core.Launch, error) {
 		// Empty means the default ~/.claude.
 		l.Set = []string{secureDirVar + "=" + os.Getenv("CLAUDE_CONFIG_DIR")}
 	}
-	if !pr.IsDefault() {
-		l.Set = append(l.Set, "CLAUDE_CONFIG_DIR="+pr.Dir)
+	if dir != "" {
+		l.Set = append(l.Set, "CLAUDE_CONFIG_DIR="+dir)
 	}
-	return l, nil
+	return l
 }
 
 // shared are the history entries every profile links to the default config
@@ -98,12 +106,9 @@ func (Provider) NewProfile(dir string, from *core.Profile) error {
 	}
 	// Claude Code keeps onboarding state and project trust in .claude.json:
 	// beside the default config directory, but inside a custom one.
-	src, state := base, filepath.Join(filepath.Dir(base), ".claude.json")
-	if os.Getenv("CLAUDE_CONFIG_DIR") != "" {
-		state = filepath.Join(base, ".claude.json")
-	}
+	src, state := base, stateFile(core.Profile{})
 	if from != nil && !from.IsDefault() {
-		src, state = from.Dir, filepath.Join(from.Dir, ".claude.json")
+		src, state = from.Dir, stateFile(*from)
 	}
 	if err := core.CopyTree(state, filepath.Join(dir, ".claude.json")); err != nil {
 		return err
@@ -149,10 +154,10 @@ var spec = core.ArgSpec{
 		"--ide", "--chrome", "--no-chrome", "-p", "--print", "-d", "--debug", "--strict-mcp-config",
 		"--disable-slash-commands", "--include-partial-messages", "--replay-user-messages", "--bare",
 		"--no-session-persistence", "--brief", "-c", "--continue", "--fork-session", "-h", "--help",
-		"-v", "--version"),
+		"-v", "--version", "--ax-screen-reader", "--safe-mode", "--restricted"),
 	Multi: core.Set("--add-dir", "--allowedTools", "--allowed-tools", "--disallowedTools",
 		"--disallowed-tools", "--tools", "--mcp-config", "--betas", "--plugin-dir", "--file"),
-	Strip: core.Set("-c", "--continue", "-r", "--resume", "--session-id", "--fork-session"),
+	Strip: core.Set("-c", "--continue", "-r", "--resume", "--session-id", "--fork-session", "--from-pr"),
 }
 
 func (Provider) Supervised(args []string) bool {
@@ -226,9 +231,14 @@ func (p Provider) Interactive(a core.Account, s *core.Session, args []string, r 
 	}
 	l = l.WithEnv("SR_STATUSLINE_CHAIN="+userStatusLine(s.Profile)).With("--settings", settings)
 	if r == nil {
+		if shouldFork(a, s.Profile, args) {
+			l = l.With("--fork-session")
+		}
 		return l.With(args...), nil
 	}
-	l = l.With("--resume", r.SessionID).With(spec.CarryOver(args)...)
+	// A supervised handoff always changes logins. Let Claude carry the
+	// history into a new session owned by that login.
+	l = l.With("--resume", r.SessionID, "--fork-session").With(spec.CarryOver(args)...)
 	if r.Prompt != "" {
 		l = l.With("--", r.Prompt)
 	}

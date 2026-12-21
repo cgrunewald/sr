@@ -208,8 +208,10 @@ func (s *Store) SetWindows(provider, name string, fresh core.Usage) error {
 			u.Plan = fresh.Plan
 		}
 		u.UpdatedAt = time.Now()
-		// Fresh numbers showing headroom clear a stale limit mark.
-		if fresh.MaxUsed(time.Now()) < 90 && len(fresh.Windows) > 0 {
+		// An explicit limit takes precedence over reported percentages.
+		if !fresh.LimitedUntil.IsZero() {
+			u.LimitedUntil = fresh.LimitedUntil
+		} else if fresh.MaxUsed(time.Now()) < 90 && len(fresh.Windows) > 0 {
 			u.LimitedUntil = time.Time{}
 		}
 	})

@@ -38,8 +38,8 @@ public struct UsageWindow: Sendable, Hashable, Decodable {
 
 /// The last known subscription usage of one account on the server.
 ///
-/// The server learns usage from interactive `sr claude` / `sr codex` sessions,
-/// not from API requests, so check `updatedAt` to see how fresh it is.
+/// Run `sr status` on the server to refresh all accounts. Interactive sessions
+/// and Claude API requests also update usage. Check `updatedAt` for freshness.
 public struct AccountUsage: Sendable, Hashable, Decodable, Identifiable {
     public var provider: String
     public var account: String

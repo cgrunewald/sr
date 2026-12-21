@@ -63,11 +63,12 @@ func Run(st *store.Store, p core.Provider, args []string, opt Options) (int, err
 			err = pool.Compatible(st, p, acct, opt.Profile)
 		}
 	} else {
-		acct, err = pool.Pick(st, p, opt.Profile, nil)
+		acct, err = pool.PickInteractive(st, p, opt.Profile, nil)
 	}
 	if err != nil {
 		return 1, err
 	}
+	fmt.Fprintf(os.Stderr, "sr: using %s\n", acct)
 	cwd, _ := os.Getwd()
 	sess := &core.Session{ID: newID(), Cwd: cwd, Profile: opt.Profile}
 
@@ -155,7 +156,7 @@ func watch(st *store.Store, p core.Provider, acct core.Account, sess *core.Sessi
 					notify("sr: " + acct.String() + " is at its limit, but the session id is unknown so it cannot be moved")
 					continue
 				}
-				next, err := pool.Pick(st, p, sess.Profile, map[string]bool{acct.Name: true})
+				next, err := pool.PickInteractive(st, p, sess.Profile, map[string]bool{acct.Name: true})
 				if err != nil {
 					notify("sr: " + err.Error())
 					continue
