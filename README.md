@@ -52,6 +52,7 @@ sr claude -p "summarise this"  # non-interactive commands just run under a good 
 sr exec claude -- some-command # run anything with an account's environment
 sr serve --addr 127.0.0.1:8787 # OpenAI-compatible chat completions API
 sr daemon install              # ...as a background service
+sr upgrade                     # update every installed agent CLI
 sr remove claude work
 sr profile create claude lean  # see Profiles
 ```
@@ -103,6 +104,20 @@ For `sr <provider>` and `sr exec`, `--sr-account=<name>` selects the starting
 account, `--sr-profile=<name>` selects a profile, and `--sr-no-switch` disables
 switching. `SR_CONTINUE_PROMPT` overrides
 the message sent to a resumed session.
+
+### Machines without a browser
+
+Create a one-year subscription token on a machine with a browser, then give it
+to sr on the other machine through stdin.
+
+```sh
+claude setup-token
+sr login claude work --token < token-file
+```
+
+sr keeps the token in the account's directory with mode 0600 and rejects API
+keys, which would be billed separately. Repeat the command to replace it.
+`sr remove` deletes the local copy without revoking the token.
 
 ### What happens at the limit
 

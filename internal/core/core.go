@@ -312,6 +312,20 @@ type OptionalCLI interface {
 	Executable() string
 }
 
+// Updater providers can update their CLI in place.
+type Updater interface {
+	Executable() string
+	UpdateArgs() []string
+}
+
+// TokenLogin providers accept a long-lived subscription token instead of a
+// browser sign-in.
+type TokenLogin interface {
+	CheckToken(token string) error
+	SaveToken(a Account, token string) error
+	HasToken(a Account) bool
+}
+
 var providers = map[string]Provider{}
 
 func Register(p Provider) { providers[p.Name()] = p }

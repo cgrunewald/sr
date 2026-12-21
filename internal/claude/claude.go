@@ -33,6 +33,8 @@ func init() { core.Register(Provider{}) }
 func (Provider) Name() string         { return "claude" }
 func (Provider) LoginArgs() []string  { return []string{"auth", "login"} }
 func (Provider) LogoutArgs() []string { return []string{"auth", "logout"} }
+func (Provider) Executable() string   { return bin() }
+func (Provider) UpdateArgs() []string { return []string{"update"} }
 func (Provider) ModelPrefixes() []string {
 	return []string{"claude", "opus", "sonnet", "haiku", "fable"}
 }
@@ -79,6 +81,11 @@ func loginLaunch(a core.Account, dir string) core.Launch {
 	}
 	if dir != "" {
 		l.Set = append(l.Set, "CLAUDE_CONFIG_DIR="+dir)
+	}
+	if token := readToken(a); token != "" {
+		// Cloud provider settings outrank the token.
+		l.Unset = append(l.Unset, "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+		l.Set = append(l.Set, "CLAUDE_CODE_OAUTH_TOKEN="+token)
 	}
 	return l
 }

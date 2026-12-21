@@ -45,6 +45,8 @@ func (p Provider) Installed() bool { _, err := exec.LookPath(p.Executable()); re
 
 func (p Provider) LoginArgs() []string { return []string{"login"} }
 
+func (p Provider) UpdateArgs() []string { return []string{"update"} }
+
 func (p Provider) LogoutArgs() []string { return []string{"logout"} }
 
 func (p Provider) ModelPrefixes() []string {
