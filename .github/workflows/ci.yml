@@ -36,3 +36,7 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test
+      - name: Build the iOS app with both package products
+        run: |
+          xcodebuild -project Demo/SRChat/SRChat.xcodeproj -scheme SRChat \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build

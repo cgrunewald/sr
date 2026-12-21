@@ -1,8 +1,10 @@
+#if os(iOS) || os(macOS)
 import SwiftUI
 
 /// Renders a model reply: paragraphs with inline Markdown, headings, and
 /// fenced code blocks with a copy button.
 struct MarkdownText: View {
+    @Environment(\.srChatTheme) private var theme
     let source: String
 
     var body: some View {
@@ -13,7 +15,8 @@ struct MarkdownText: View {
                     CodeBlock(code: block.text, language: language)
                 case .heading(let level):
                     Text(Block.inline(block.text))
-                        .font(level <= 1 ? .title2.bold() : level == 2 ? .title3.bold() : .headline)
+                        .font(level <= 1 ? theme.titleFont : level == 2 ? .title3.bold() : .headline)
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.top, 4)
                 case .text:
                     Text(Block.inline(block.text))
@@ -94,32 +97,31 @@ struct Block: Identifiable {
     }
 }
 
-struct CodeBlock: View {
+private struct CodeBlock: View {
     let code: String
     let language: String
+    @Environment(\.srChatTheme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(language.isEmpty ? "code" : language).font(.caption).foregroundStyle(.secondary)
+                Text(language.isEmpty ? "code" : language).font(.caption.weight(.medium))
                 Spacer()
-                Button("Copy Code", systemImage: "doc.on.doc") { UIPasteboard.general.string = code }
-                    .labelStyle(.iconOnly)
-                    .font(.caption)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                CopyButton(text: code, label: "Copy Code")
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(.quaternary)
+            .padding(.leading, 14)
+            .padding(.trailing, 4)
+            .foregroundStyle(theme.secondary)
+            .background(theme.surface)
             ScrollView(.horizontal) {
-                Text(code)
-                    .font(.callout.monospaced())
+                Text(verbatim: code)
+                    .font(theme.codeFont)
                     .textSelection(.enabled)
-                    .padding(12)
+                    .padding(14)
             }
         }
-        .background(.quaternary.opacity(0.5))
-        .clipShape(.rect(cornerRadius: 10))
+        .background(theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: theme.cornerRadius * 0.65))
     }
 }
+#endif

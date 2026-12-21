@@ -18,8 +18,6 @@ import SwiftData
     /// A pairing link opened from outside the app, waiting to be confirmed.
     var pendingLink: PairingLink?
 
-    /// Replies in progress, by assistant message id.
-    private(set) var streaming: Set<UUID> = []
     private var tasks: [UUID: Task<Void, Never>] = [:]  // by thread id
 
     init() {
@@ -96,24 +94,16 @@ import SwiftData
     private func reply(in thread: ChatThread, server: Server, context: ModelContext) {
         guard tasks[thread.id] == nil else { return }
         // Failed and empty replies are not part of the conversation.
-        let history: [ChatMessage] = thread.orderedMessages
-            .filter { $0.isUser || ($0.failure == nil && !$0.text.isEmpty) }
-            .map { stored in
-                guard stored.isUser else { return .assistant(stored.text) }
-                guard !stored.images.isEmpty else { return .user(stored.text) }
-                return .user([.text(stored.text)] + stored.images.map { .image($0, mediaType: "image/jpeg") })
-            }
+        let history = thread.orderedMessages.compactMap(\.displayMessage.chatMessage)
         let answer = StoredMessage(isUser: false, text: "")
         // Keep the reply after the message it answers even if clocks are coarse.
         answer.createdAt = max(.now, (thread.orderedMessages.last?.createdAt ?? .now).addingTimeInterval(0.001))
         answer.thread = thread
         context.insert(answer)
         thread.updatedAt = .now
-        streaming.insert(answer.id)
 
         guard let client = client(for: server) else {
             answer.failure = "This server's address is not valid."
-            streaming.remove(answer.id)
             return
         }
         let request = ChatRequest(model: thread.modelID, messages: history)
@@ -128,7 +118,9 @@ import SwiftData
             } catch {
                 answer.failure = Self.describe(error)
             }
-            streaming.remove(answer.id)
+            if answer.text.isEmpty && answer.failure == nil {
+                answer.failure = Task.isCancelled ? "Reply stopped." : "No text was returned. Try again."
+            }
             tasks[threadID] = nil
             thread.updatedAt = .now
             try? context.save()

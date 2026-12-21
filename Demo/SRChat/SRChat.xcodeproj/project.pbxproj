@@ -10,9 +10,9 @@
 		058145ABBC4DCA429A4AF59E /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1470E285353C48EE40C8C0 /* ConnectView.swift */; };
 		0C758F949FDD7DC018448386 /* SRChatUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 552A32FE148243D30A29800A /* SRChatUITests.swift */; };
 		0EFCD8B5F1AE4037DDD2E833 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B89239B22EBA2D2F83D85E96 /* Keychain.swift */; };
-		6BD160862F6E726DA86FEB96 /* MarkdownText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F4AF1EDB128296755DCF478 /* MarkdownText.swift */; };
 		761C4C2357B119027F26FFB3 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60FDA2A3387C2BC8493FC61 /* Models.swift */; };
 		877E18E37AAFC21B57BA6321 /* SRClient in Frameworks */ = {isa = PBXBuildFile; productRef = 5C56BFEED9BA22076CEF8325 /* SRClient */; };
+		9C947025AD1FDCF26CFB84BB /* SRChatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0DE5F7AA35FE6E556511E825 /* SRChatUI */; };
 		9D30FD1C749E873E7AA9B8F3 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F2DED6E1417B40AA5C7E503 /* ChatView.swift */; };
 		9EA90F49138D365FDEEB2606 /* SRChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 241A18134762546553FDA01A /* SRChatApp.swift */; };
 		A35807CA2BE4D4E89283295D /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64F5C8BBE9140B917EA09A42 /* AppModel.swift */; };
@@ -38,7 +38,6 @@
 		0F2DED6E1417B40AA5C7E503 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		15DC6DB5AD28D0A9047D4748 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		241A18134762546553FDA01A /* SRChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SRChatApp.swift; sourceTree = "<group>"; };
-		4F4AF1EDB128296755DCF478 /* MarkdownText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownText.swift; sourceTree = "<group>"; };
 		552A32FE148243D30A29800A /* SRChatUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SRChatUITests.swift; sourceTree = "<group>"; };
 		5D7A31DA8B6A1622548026EF /* ThreadListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadListView.swift; sourceTree = "<group>"; };
 		64F5C8BBE9140B917EA09A42 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -57,6 +56,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				877E18E37AAFC21B57BA6321 /* SRClient in Frameworks */,
+				9C947025AD1FDCF26CFB84BB /* SRChatUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -97,7 +97,6 @@
 				7D1470E285353C48EE40C8C0 /* ConnectView.swift */,
 				E3AE5B89B3281748A1D92805 /* Info.plist */,
 				B89239B22EBA2D2F83D85E96 /* Keychain.swift */,
-				4F4AF1EDB128296755DCF478 /* MarkdownText.swift */,
 				F60FDA2A3387C2BC8493FC61 /* Models.swift */,
 				EE13194DC8F1D202CD09574A /* ServersView.swift */,
 				241A18134762546553FDA01A /* SRChatApp.swift */,
@@ -135,6 +134,7 @@
 			name = SRChat;
 			packageProductDependencies = (
 				5C56BFEED9BA22076CEF8325 /* SRClient */,
+				0DE5F7AA35FE6E556511E825 /* SRChatUI */,
 			);
 			productName = SRChat;
 			productReference = 0104EF4F1EF3321CB47D3AE5 /* SRChat.app */;
@@ -218,7 +218,6 @@
 				9D30FD1C749E873E7AA9B8F3 /* ChatView.swift in Sources */,
 				058145ABBC4DCA429A4AF59E /* ConnectView.swift in Sources */,
 				0EFCD8B5F1AE4037DDD2E833 /* Keychain.swift in Sources */,
-				6BD160862F6E726DA86FEB96 /* MarkdownText.swift in Sources */,
 				761C4C2357B119027F26FFB3 /* Models.swift in Sources */,
 				9EA90F49138D365FDEEB2606 /* SRChatApp.swift in Sources */,
 				F081A870A74210307662DA2F /* ServersView.swift in Sources */,
@@ -479,6 +478,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		0DE5F7AA35FE6E556511E825 /* SRChatUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SRChatUI;
+		};
 		5C56BFEED9BA22076CEF8325 /* SRClient */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SRClient;

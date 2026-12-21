@@ -9,6 +9,7 @@ resume an interactive conversation on another account at a usage limit.
 | [Terminal](#install) | Install `sr` and run an agent from your shell. |
 | [API server](#api-server) | Serve chat completions, available models and account usage from your Mac or Linux machine. |
 | [SRClient for iOS and macOS](#srclient-for-ios-and-macos) | Add the [Swift package](Package.swift) to your own app. |
+| [SRChatUI for SwiftUI](#srchatui-for-swiftui) | Drop a themed, streaming chat into an iOS or macOS app. |
 | [SR Chat for iPhone and iPad](#sr-chat-for-iphone-and-ipad) | Open the included [SwiftUI project](Demo/SRChat) in Xcode and pair it with your server. |
 
 ## Install
@@ -285,15 +286,22 @@ or later. The agent CLIs run on your server. Your app needs only the server
 URL and its API key.
 
 In Xcode, choose **File → Add Package Dependencies**, enter
-`https://github.com/cgrunewald/sr.git` and add **SRClient** to your app target.
-For a Swift package, add the dependency and product to your manifest.
+`https://github.com/cgrunewald/sr.git` and select version **0.4.0** or later.
+
+- Add **SRClient** to your target for networking alone.
+- Add **SRClient** and **SRChatUI** for the [SwiftUI chat](#srchatui-for-swiftui).
+  The UI supports iOS 16 and macOS 13 or later.
+
+If you use `Package.swift`, add the repository once and choose the products
+in your target's dependencies.
 
 ```swift
 // In Package.dependencies
-.package(url: "https://github.com/cgrunewald/sr.git", from: "0.3.0")
+.package(url: "https://github.com/cgrunewald/sr.git", from: "0.4.0")
 
 // In your target's dependencies
-.product(name: "SRClient", package: "sr")
+.product(name: "SRClient", package: "sr"),
+.product(name: "SRChatUI", package: "sr") // optional
 ```
 
 Run [the server](#api-server) first. Pass the `sr://pair` link from
@@ -339,10 +347,91 @@ swift test                                                               # stubb
 SR_LIVE_URL=http://127.0.0.1:8787 SR_LIVE_KEY=... swift test --filter Live   # against a running server
 ```
 
+## SRChatUI for SwiftUI
+
+With [both products](#srclient-for-ios-and-macos) linked, pass a configured
+client and a model ID from `client.models()`. The view streams replies, keeps
+multi-turn history in memory and handles stop, retry and regenerate. It
+renders inline Markdown, headings, lists and fenced code with copy buttons.
+
+```swift
+import SwiftUI
+import SRClient
+import SRChatUI
+
+struct AskView: View {
+    let client: SRClient
+    let model: String
+
+    var body: some View {
+        SRChatView(client: client, model: model,
+                   systemPrompt: "Give short, concrete examples.",
+                   welcomeTitle: "What are you building?",
+                   suggestions: ["Show me a SwiftUI badge", "How do I scale fonts?"],
+                   placeholder: "Ask a question", assistantName: "Swift guide")
+            .srChatTheme(.ocean)
+    }
+}
+```
+
+Use `SRChatView(client: client, model: model)` for the default experience.
+Add `allowsImages: true` for models that support images. The composer sends up
+to four resized JPEGs. Antigravity and Grok currently accept text only.
+The view stops a running request when it disappears. Give it `.id(threadID)`
+to reset history and the draft when switching threads or signed-in users.
+
+### Theme the chat
+
+<p>
+  <img src="Docs/Chat/orchid.png" width="285" alt="Orchid theme in light mode with a Swift code block">
+  <img src="Docs/Chat/ocean.png" width="285" alt="Ocean theme in dark mode with the same reply">
+</p>
+
+Choose `.standard`, `.ocean` or `.orchid`, or customize a value and pass it
+to `.srChatTheme(.brand)`. Attach the modifier to one view or to a parent
+to style every chat component below it.
+
+```swift
+import SwiftUI
+import SRChatUI
+
+extension SRChatTheme {
+    static let brand: Self = {
+        var theme = SRChatTheme(accent: .indigo, cornerRadius: 16)
+        theme.assistantSymbol = "swift"
+        theme.userBubble = .indigo
+        theme.userText = .white
+        theme.bodyFont = .system(.body, design: .rounded)
+        theme.maxWidth = 660
+        return theme
+    }()
+}
+```
+
+All [theme properties](Sources/SRChatUI/SRChatTheme.swift) are public. Use
+semantic or asset catalog colors for light and dark mode and relative fonts
+for Dynamic Type. In the demo, open [ChatView.swift](Demo/SRChat/SRChat/ChatView.swift)
+and choose the **Chat themes** preview to compare presets without a server.
+
+### Bring your own history
+
+| Component | What your app supplies |
+| --- | --- |
+| `SRChatView` | A client and model. The view manages the network request and conversation. |
+| `SRConversationView` | An array of `SRChatMessage`, `isStreaming`, `onSend`, `onStop` and optional `onRegenerate`. Your app owns requests and persistence. |
+| `SRMessageView` | One message to display inside your own list. |
+| `SRChatComposer` | A binding to your draft, `isStreaming`, `onSend` and `onStop`. |
+
+For a stored thread, keep each message's UUID stable while streaming.
+Append an empty assistant message after each user message and update its
+text in place. `messages.compactMap(\.chatMessage)` builds API history
+without empty or failed replies. The [demo](Demo/SRChat/SRChat/ChatView.swift)
+uses this approach with [SwiftData](Demo/SRChat/SRChat/Models.swift).
+
 ## SR Chat for iPhone and iPad
 
 [SR Chat](Demo/SRChat) is a SwiftUI demo for **iOS 17 or later**. The
-checked-in Xcode project links the local package. It includes streaming
+checked-in Xcode project links both local package products. It includes streaming
 chat, a model picker, subscription usage, image attachments and server
 discovery. Threads are saved on the device with SwiftData. Server keys are
 stored in the Keychain.
@@ -364,7 +453,8 @@ stored in the Keychain.
 
 Only regenerate the project with `xcodegen generate` in `Demo/SRChat` after
 editing `project.yml`. Run `swift test` at the repo root for the
-[client tests](Tests/SRClientTests). The [UI tests](Demo/SRChat/SRChatUITests)
+[client tests](Tests/SRClientTests) and [chat component tests](Tests/SRChatUITests).
+The [UI tests](Demo/SRChat/SRChatUITests)
 need a live server and `TEST_RUNNER_SR_PAIR_LINK`.
 
 ## Where things live
@@ -413,7 +503,8 @@ internal/daemon      launchd / systemd service for the API, pairing
 internal/tailnet     Tailscale: publishing, peers, finding sr servers
 internal/cli         commands
 Sources/SRClient     Swift client for the API (Package.swift at the root)
-Demo/SRChat          SwiftUI chat app built on SRClient
+Sources/SRChatUI     Reusable SwiftUI chat views and themes
+Demo/SRChat          SwiftUI chat app built on SRClient and SRChatUI
 internal/fake        scriptable provider used by tests
 ```
 
