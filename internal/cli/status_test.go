@@ -212,3 +212,26 @@ echo '{"type":"control_response","response":{"request_id":"usage","subtype":"suc
 		t.Fatalf("successful account not updated: %+v", got)
 	}
 }
+
+// The event file must carry what a handoff needs and nothing the user typed.
+func TestHookKeepsOnlySessionFields(t *testing.T) {
+	dir := t.TempDir()
+	in, events := filepath.Join(dir, "in"), filepath.Join(dir, "events")
+	os.WriteFile(in, []byte(`{"hook_event_name":"SessionStart","session_id":"S","transcript_path":"/h/S.jsonl","permission_mode":"plan","prompt":"private"}`), 0o600)
+	f, err := os.Open(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	stdin := os.Stdin
+	os.Stdin = f
+	defer func() { os.Stdin = stdin }()
+	t.Setenv("SR_EVENT_FILE", events)
+	if code := Main([]string{"_hook"}); code != 0 {
+		t.Fatal(code)
+	}
+	b, _ := os.ReadFile(events)
+	if want := `{"hook_event_name":"SessionStart","permission_mode":"plan","session_id":"S","transcript_path":"/h/S.jsonl"}` + "\n"; string(b) != want {
+		t.Fatalf("got %s", b)
+	}
+}

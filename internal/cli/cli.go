@@ -478,7 +478,7 @@ func hook() error {
 	}
 	for k := range event {
 		switch k {
-		case "hook_event_name", "session_id", "hookEventName", "sessionId", "conversationId", "rootConversationId", "agentId", "terminationReason", "error":
+		case "hook_event_name", "session_id", "transcript_path", "permission_mode", "hookEventName", "sessionId", "conversationId", "rootConversationId", "agentId", "terminationReason", "error":
 		default:
 			delete(event, k)
 		}

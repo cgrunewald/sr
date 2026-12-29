@@ -211,7 +211,8 @@ func (p Provider) Interactive(a core.Account, s *core.Session, args []string, r 
 		return l.With(args...), nil
 	}
 	s.Resumed = true
-	l = l.With("resume", r.SessionID).With(spec.CarryOver(args)...)
+	// Codex may otherwise open with an update prompt and wait there.
+	l = l.With("-c", "check_for_update_on_startup=false", "resume", r.SessionID).With(spec.CarryOver(args)...)
 	if r.Prompt != "" {
 		l = l.With(r.Prompt)
 	}
@@ -316,7 +317,7 @@ func (Provider) Watch(ctx context.Context, a core.Account, s *core.Session, out 
 	for path == "" {
 		var id string
 		if path, id = findRollout(s); path != "" {
-			send(core.Event{Kind: core.EventSession, SessionID: id})
+			send(core.Event{Kind: core.EventSession, SessionID: id, Transcript: path})
 			break
 		}
 		select {

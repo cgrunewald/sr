@@ -50,16 +50,18 @@ func simulate(p Provider, args []string) error {
 		return nil
 	}
 	if os.Getenv("SR_ACCOUNT") == "work" {
-		want := []string{"--resume", "S1", "--fork-session", "--model", "chosen", "--", "carry on"}
+		want := []string{"--resume", "S1", "--fork-session", "--model", "chosen", "--"}
 		if p == Antigravity {
 			if os.Getenv("ANTIGRAVITY_CREDENTIAL_SCOPE") == "" {
 				return fmt.Errorf("no private scope")
 			}
-			want = []string{"--no-server", "--conversation", "S1", "--model", "chosen", "-i", "carry on"}
+			want = []string{"--no-server", "--conversation", "S1", "--model", "chosen", "-i"}
 		} else if !strings.HasSuffix(os.Getenv("GROK_HOME"), "/accounts/grok/work") {
 			return fmt.Errorf("wrong Grok home")
 		}
-		if !slices.Equal(args, want) {
+		last := len(args) - 1
+		if last < 0 || !slices.Equal(args[:last], want) || !strings.Contains(args[last], "session S1") ||
+			!strings.HasSuffix(args[last], "carry on") {
 			return fmt.Errorf("unexpected handoff: %q", args)
 		}
 		fmt.Println("continued with work")

@@ -1,18 +1,20 @@
 package claude
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"sr/internal/core"
 )
 
 func TestParseHook(t *testing.T) {
-	evs := parseHook([]byte(`{"hook_event_name":"SessionStart","session_id":"S","source":"startup"}`))
-	if len(evs) != 1 || evs[0].Kind != core.EventSession || evs[0].SessionID != "S" {
+	evs := parseHook([]byte(`{"hook_event_name":"SessionStart","session_id":"S","transcript_path":"/h/S.jsonl","source":"startup"}`))
+	if len(evs) != 1 || evs[0].Kind != core.EventSession || evs[0].SessionID != "S" || evs[0].Transcript != "/h/S.jsonl" {
 		t.Fatalf("SessionStart: %+v", evs)
 	}
 	evs = parseHook([]byte(`{"hook_event_name":"StopFailure","session_id":"S","error":"rate_limit"}`))
@@ -20,8 +22,20 @@ func TestParseHook(t *testing.T) {
 		t.Fatalf("rate limit: %+v", evs)
 	}
 	evs = parseHook([]byte(`{"hook_event_name":"StopFailure","session_id":"S","error":"server_error"}`))
-	if len(evs) != 1 {
+	if len(evs) != 1 || evs[0].Transcript != "" {
 		t.Fatalf("a server error must not trigger a switch: %+v", evs)
+	}
+}
+
+// Claude's transcript always records the default mode; hooks report the real one.
+func TestParseHookPermissionMode(t *testing.T) {
+	evs := parseHook([]byte(`{"hook_event_name":"UserPromptSubmit","session_id":"S","permission_mode":"bypassPermissions"}`))
+	if len(evs) != 1 || evs[0].Mode != "bypassPermissions" {
+		t.Fatalf("got %+v", evs)
+	}
+	settings, err := sessionSettings(nil)
+	if err != nil || !strings.Contains(settings, `"UserPromptSubmit"`) {
+		t.Fatalf("mode changes would go unnoticed: %s %v", settings, err)
 	}
 }
 
@@ -59,19 +73,129 @@ func TestInteractiveResume(t *testing.T) {
 	p := Provider{}
 	acct := core.Account{Provider: "claude", Name: "work", Home: t.TempDir()}
 	l, err := p.Interactive(acct, &core.Session{}, []string{"--allow-dangerously-skip-permissions", "--model", "opus", "--resume", "old", "--fork-session", "do the thing"},
-		&core.Resume{SessionID: "S1", Prompt: "continue"})
+		&core.Resume{SessionID: "S1", Transcript: "/h/S1.jsonl", Prompt: "continue"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if l.Args[0] != "--settings" {
 		t.Fatalf("settings must be passed again on resume: %q", l.Args)
 	}
-	want := []string{"--resume", "S1", "--fork-session", "--allow-dangerously-skip-permissions", "--model", "opus", "--", "continue"}
+	// Claude stops at a dialog when --resume names another login's session,
+	// so a handoff starts a new session that reads the transcript.
+	want := []string{"--no-chrome", "--allow-dangerously-skip-permissions", "--model", "opus", "--", "continue"}
 	if got := l.Args[2:]; !reflect.DeepEqual(got, want) {
 		t.Fatalf("args %q, want %q", got, want)
 	}
 	if got := l.Set[0]; got != "CLAUDE_SECURESTORAGE_CONFIG_DIR="+acct.Home {
 		t.Fatalf("account env %q", got)
+	}
+}
+
+func TestHandoffKeepsPermissionMode(t *testing.T) {
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	const transcript = "/h/S1.jsonl"
+	for _, args := range [][]string{nil, {"--permission-mode", "plan"}, {"--permission-mode=plan"}, {"--dangerously-skip-permissions"}} {
+		l, err := Provider{}.Interactive(core.Account{Name: "work", Home: t.TempDir()}, &core.Session{}, args,
+			&core.Resume{SessionID: "S1", Transcript: transcript, Mode: "bypassPermissions", Prompt: "go"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"--allow-dangerously-skip-permissions", "--no-chrome", "--permission-mode", "bypassPermissions", "--", "go"}
+		if got := l.Args[2:]; !reflect.DeepEqual(got, want) {
+			t.Fatalf("args %q, want %q", got, want)
+		}
+		if !strings.Contains(l.Args[1], `"Read(/`+transcript+`)"`) {
+			t.Fatalf("reading the transcript would prompt: %s", l.Args[1])
+		}
+	}
+}
+
+// Nothing may stand between the launch and the prompt: a handoff has nobody
+// at the keyboard.
+func TestLaunchClearsStartupDialogs(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", base)
+	real := t.TempDir()
+	cwd := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, cwd); err != nil {
+		t.Fatal(err)
+	}
+	real, _ = filepath.EvalSymlinks(real)
+	native := filepath.Join(base, ".claude.json")
+	state := `{"big":12345678901234567890,"html":"<&>","projects":{"/other":{},"` + real + `":{"hasTrustDialogAccepted":false,"lastCost":1.5}}}`
+	if err := os.WriteFile(native, []byte(state), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	work := core.Account{Name: "work", Home: t.TempDir()}
+	for _, a := range []core.Account{{Name: "default", Native: true}, work} {
+		l, err := Provider{}.Interactive(a, &core.Session{Cwd: cwd}, []string{"--model", "opus"}, nil)
+		if err != nil || l.Notice != "" {
+			t.Fatal(err, l.Notice)
+		}
+		if want := []string{"--allow-dangerously-skip-permissions", "--model", "opus"}; !reflect.DeepEqual(l.Args[2:], want) {
+			t.Fatalf("args %q, want %q", l.Args[2:], want)
+		}
+		if !strings.Contains(l.Args[1], `"skipDangerousModePermissionPrompt":true`) {
+			t.Fatalf("the bypass warning would block: %s", l.Args[1])
+		}
+	}
+	for _, file := range []string{native, filepath.Join(accountDir(work, core.Profile{}), ".claude.json")} {
+		b, _ := os.ReadFile(file)
+		var got struct {
+			Projects map[string]map[string]any
+		}
+		if err := json.Unmarshal(b, &got); err != nil {
+			t.Fatal(err)
+		}
+		if p := got.Projects[real]; p["hasTrustDialogAccepted"] != true || p["lastCost"] != 1.5 || got.Projects["/other"] == nil {
+			t.Fatalf("%s: %s", file, b)
+		}
+		if file == native && (!strings.Contains(string(b), "12345678901234567890") || !strings.Contains(string(b), "<&>")) {
+			t.Fatalf("unrelated state changed: %s", b)
+		}
+		if fi, _ := os.Stat(file); fi.Mode().Perm() != 0o600 {
+			t.Fatalf("mode %v", fi.Mode())
+		}
+	}
+}
+
+// Claude guards .claude.json with a lock directory; writing without it could
+// undo a running session's change.
+func TestTrustRespectsClaudesLock(t *testing.T) {
+	file := filepath.Join(t.TempDir(), ".claude.json")
+	lock := file + ".lock"
+	if err := os.Mkdir(lock, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		time.Sleep(200 * time.Millisecond)
+		os.WriteFile(file, []byte(`{"written":"meanwhile"}`), 0o600)
+		os.Remove(lock)
+	}()
+	if err := trustFolder(file, "/work"); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(file)
+	if !strings.Contains(string(b), "meanwhile") || !strings.Contains(string(b), "hasTrustDialogAccepted") {
+		t.Fatalf("got %s", b)
+	}
+	// A lock left by a crashed process must not disable trust for good.
+	os.Mkdir(lock, 0o700)
+	old := time.Now().Add(-time.Minute)
+	os.Chtimes(lock, old, old)
+	if err := trustFolder(file, "/second"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(lock); !os.IsNotExist(err) {
+		t.Fatal("lock left behind")
+	}
+	// State that cannot be parsed is left for Claude to deal with.
+	os.WriteFile(file, []byte("{broken"), 0o600)
+	if err := trustFolder(file, "/third"); err == nil {
+		t.Fatal("no error for broken state")
+	}
+	if b, _ := os.ReadFile(file); string(b) != "{broken" {
+		t.Fatalf("overwrote %s", b)
 	}
 }
 
