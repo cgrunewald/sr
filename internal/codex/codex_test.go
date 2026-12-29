@@ -98,7 +98,8 @@ func TestInteractiveResume(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"resume", "S1", "-m", "gpt-5", "--search", "continue"}
+	// The update prompt would leave an unattended handoff waiting.
+	want := []string{"-c", "check_for_update_on_startup=false", "resume", "S1", "-m", "gpt-5", "--search", "continue"}
 	if !reflect.DeepEqual(l.Args, want) || !s.Resumed {
 		t.Fatalf("args %q resumed=%v, want %q", l.Args, s.Resumed, want)
 	}

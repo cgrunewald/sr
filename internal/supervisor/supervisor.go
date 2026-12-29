@@ -26,14 +26,14 @@ type Options struct {
 	Account        string        // start with this account instead of picking one
 	Profile        core.Profile  // configuration profile for the whole session
 	NoSwitch       bool          // monitor usage but never switch
-	ContinuePrompt string        // sent to the resumed session
+	ContinuePrompt string        // what to do once the earlier session is restored
 	KillGrace      time.Duration // time between SIGTERM and SIGKILL
 	LimitFallback  time.Duration // how long an account stays benched when its reset time is unknown
 }
 
 func (o *Options) defaults() {
 	if o.ContinuePrompt == "" {
-		o.ContinuePrompt = "Continue where you left off. (This session was resumed under a different account after a usage limit.)"
+		o.ContinuePrompt = "Continue where that session left off."
 	}
 	if o.KillGrace == 0 {
 		o.KillGrace = 5 * time.Second
@@ -41,6 +41,22 @@ func (o *Options) defaults() {
 	if o.LimitFallback == 0 {
 		o.LimitFallback = 30 * time.Minute
 	}
+}
+
+// handoffPrompt tells the agent which session it is continuing and where the
+// history is. It has to work both for a CLI that restored the conversation
+// and for one that starts afresh and must read it.
+func handoffPrompt(provider string, s *core.Session, next string) string {
+	msg := fmt.Sprintf("Resume the %s session %s. It reached its account's usage limit, so sr stopped it and continued here, "+
+		"in the same folder, under a different account.", provider, s.AgentSessionID)
+	if s.Transcript != "" {
+		msg += fmt.Sprintf(" Its transcript is the JSONL file %s. Unless that conversation is already in your context, "+
+			"read the transcript before doing anything else. It can be very large, so start at the end and work back until "+
+			"you know the task, the user's instructions and what is done. Use your file reading and search tools, not shell "+
+			"commands, because those may stop to ask for approval. Do not modify the transcript.", s.Transcript)
+	}
+	return msg + " The last user message may still be unanswered. Background tasks and subagents of that session have stopped, " +
+		"so check the current state of the work before you repeat or rely on a step.\n\n" + next
 }
 
 func newID() string {
@@ -131,9 +147,14 @@ func Run(st *store.Store, p core.Provider, args []string, opt Options) (int, err
 			return code, nil
 		}
 		restore()
-		fmt.Fprintf(os.Stderr, "\nsr: %s reached its usage limit; resuming this session with %s\n\n", acct, *next)
+		fmt.Fprintf(os.Stderr, "\nsr: %s reached its usage limit; resuming session %s with %s\n", acct, sess.AgentSessionID, *next)
+		if sess.Transcript != "" {
+			fmt.Fprintf(os.Stderr, "sr: transcript: %s\n", sess.Transcript)
+		}
+		fmt.Fprintln(os.Stderr)
 		acct = *next
-		resume = &core.Resume{SessionID: sess.AgentSessionID, Prompt: opt.ContinuePrompt}
+		resume = &core.Resume{SessionID: sess.AgentSessionID, Transcript: sess.Transcript, Mode: sess.Mode,
+			Prompt: handoffPrompt(p.Name(), sess, opt.ContinuePrompt)}
 	}
 }
 
@@ -151,7 +172,10 @@ func watch(st *store.Store, p core.Provider, acct core.Account, sess *core.Sessi
 		case ev := <-events:
 			switch ev.Kind {
 			case core.EventSession:
-				sess.AgentSessionID = ev.SessionID
+				sess.AgentSessionID, sess.Transcript = ev.SessionID, ev.Transcript
+				if ev.Mode != "" {
+					sess.Mode = ev.Mode
+				}
 			case core.EventUsage:
 				st.SetWindows(acct.Provider, acct.Name, *ev.Usage)
 			case core.EventLimit:

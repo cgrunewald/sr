@@ -211,8 +211,10 @@ func userStatusLine(pr core.Profile) string {
 
 // sessionSettings is passed with --settings on every launch (Claude Code does
 // not restore it on resume). It adds sr's hooks and wraps the status line,
-// without touching the user's settings files.
-func sessionSettings() (string, error) {
+// without touching the user's settings files. The bypass mode warning is
+// skipped because it would block a handoff. A handoff's transcript is outside
+// the working directory, so reading it is allowed explicitly.
+func sessionSettings(r *core.Resume) (string, error) {
 	self, err := os.Executable()
 	if err != nil {
 		return "", err
@@ -220,10 +222,15 @@ func sessionSettings() (string, error) {
 	hook := []any{map[string]any{"hooks": []any{map[string]any{
 		"type": "command", "command": shellQuote(self) + " _hook",
 	}}}}
-	b, err := json.Marshal(map[string]any{
-		"hooks":      map[string]any{"SessionStart": hook, "StopFailure": hook},
-		"statusLine": map[string]any{"type": "command", "command": shellQuote(self) + " _statusline"},
-	})
+	settings := map[string]any{
+		"hooks":                             map[string]any{"SessionStart": hook, "UserPromptSubmit": hook, "StopFailure": hook},
+		"statusLine":                        map[string]any{"type": "command", "command": shellQuote(self) + " _statusline"},
+		"skipDangerousModePermissionPrompt": true,
+	}
+	if r != nil && r.Transcript != "" {
+		settings["permissions"] = map[string]any{"allow": []string{"Read(/" + r.Transcript + ")"}}
+	}
+	b, err := json.Marshal(settings)
 	return string(b), err
 }
 
@@ -232,24 +239,28 @@ func (p Provider) Interactive(a core.Account, s *core.Session, args []string, r 
 	if err != nil {
 		return l, err
 	}
-	settings, err := sessionSettings()
+	settings, err := sessionSettings(r)
 	if err != nil {
 		return l, err
 	}
 	l = l.WithEnv("SR_STATUSLINE_CHAIN="+userStatusLine(s.Profile)).With("--settings", settings)
-	if r == nil {
+	state := accountState(a, s.Profile)
+	var untrusted error
+	if s.Cwd != "" {
+		untrusted = trustFolder(state, s.Cwd)
+	}
+	if r != nil {
+		l = handoff(l, state, args, r)
+	} else {
 		info := inspectResume(a, s.Profile, args)
 		l.Notice = info.notice
 		if info.fork {
 			l = l.With("--fork-session")
 		}
-		return l.With(args...), nil
+		l = allowBypass(l, args).With(args...)
 	}
-	// A supervised handoff always changes logins. Let Claude carry the
-	// history into a new session owned by that login.
-	l = l.With("--resume", r.SessionID, "--fork-session").With(spec.CarryOver(args)...)
-	if r.Prompt != "" {
-		l = l.With("--", r.Prompt)
+	if untrusted != nil && l.Notice == "" {
+		l.Notice = fmt.Sprintf("Claude may ask whether to trust this folder: %v", untrusted)
 	}
 	return l, nil
 }
@@ -270,6 +281,8 @@ func parseHook(line []byte) []core.Event {
 	var h struct {
 		Event     string `json:"hook_event_name"`
 		SessionID string `json:"session_id"`
+		Path      string `json:"transcript_path"`
+		Mode      string `json:"permission_mode"`
 		Error     string `json:"error"`
 	}
 	if json.Unmarshal(line, &h) != nil {
@@ -277,7 +290,13 @@ func parseHook(line []byte) []core.Event {
 	}
 	var evs []core.Event
 	if h.SessionID != "" {
-		evs = append(evs, core.Event{Kind: core.EventSession, SessionID: h.SessionID})
+		// Under a managed login the path runs through that login's directory.
+		if h.Path != "" {
+			if real, err := filepath.EvalSymlinks(h.Path); err == nil {
+				h.Path = real
+			}
+		}
+		evs = append(evs, core.Event{Kind: core.EventSession, SessionID: h.SessionID, Transcript: h.Path, Mode: h.Mode})
 	}
 	if h.Event == "StopFailure" && h.Error == "rate_limit" {
 		evs = append(evs, core.Event{Kind: core.EventLimit, Detail: h.Error})

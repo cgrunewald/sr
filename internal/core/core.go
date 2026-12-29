@@ -183,15 +183,21 @@ type Session struct {
 	Cwd            string
 	EventFile      string
 	AgentSessionID string // the agent CLI's own session id, once known
+	Transcript     string // that session's log file, when the CLI reports it
+	Mode           string // its current permission mode, when the CLI reports it
 	Started        time.Time
 	Resumed        bool // this launch resumes an existing agent session
 	Profile        Profile
 }
 
-// Resume asks a provider to continue an existing agent session.
+// Resume asks a provider to continue an existing agent session under another
+// account. Prompt identifies the session and its transcript, so a CLI that
+// cannot resume another account's session can start a new one with it.
 type Resume struct {
-	SessionID string
-	Prompt    string
+	SessionID  string
+	Transcript string // may be empty
+	Mode       string // may be empty
+	Prompt     string
 }
 
 type EventKind int
@@ -203,10 +209,12 @@ const (
 )
 
 type Event struct {
-	Kind      EventKind
-	SessionID string
-	Usage     *Usage
-	Detail    string
+	Kind       EventKind
+	SessionID  string
+	Transcript string // with EventSession: the session's log file, if known
+	Mode       string // with EventSession: the permission mode, if reported
+	Usage      *Usage
+	Detail     string
 }
 
 // Image is an image attached to a headless request.

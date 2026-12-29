@@ -92,7 +92,8 @@ When the saved owner differs from the selected login, sr uses Claude's
 `--fork-session` to continue the history under a new ID. The original session
 stays intact. If Claude has yet to record the selected login's identity, sr
 also forks an owned session as a precaution. Session names and the interactive
-picker are handled by Claude.
+picker are handled by Claude. Recent versions of Claude Code also ask you to
+confirm copying a session that belongs to another login.
 
 A session created by a local command like `/status` can have an ID but no
 conversation to restore. When sr confirms this, it warns before launching and
@@ -102,8 +103,19 @@ with the suggested ID after `--resume`.
 
 For `sr <provider>` and `sr exec`, `--sr-account=<name>` selects the starting
 account, `--sr-profile=<name>` selects a profile, and `--sr-no-switch` disables
-switching. `SR_CONTINUE_PROMPT` overrides
-the message sent to a resumed session.
+switching. After a switch, sr sends a prompt that names the earlier session
+and its transcript, followed by an instruction to continue.
+`SR_CONTINUE_PROMPT` replaces that last instruction.
+
+Interactive Claude sessions started through sr differ from plain `claude` in
+two ways, so that a switch never waits at a dialog:
+
+- The working directory is recorded as trusted in Claude's `.claude.json`.
+  Only run `sr claude` in folders whose contents you trust. Claude never saves
+  trust for your home directory, so it still asks there.
+- `--allow-dangerously-skip-permissions` is always passed and its warning is
+  skipped. Bypass mode can then be selected with Shift+Tab, but is not turned
+  on. sr leaves the flag out as root and with `--restricted`.
 
 ### Machines without a browser
 
@@ -127,8 +139,10 @@ keys, which would be billed separately. Repeat the command to replace it.
 2. sr benches that account until its window resets, and picks the available
    account with the most headroom.
 3. sr stops the agent, restores the terminal, and continues the conversation
-   under the new account with the same profile and a "continue" prompt.
-   Claude and Grok fork the session. Codex and Antigravity resume by ID.
+   under the new account with the same profile.
+   Grok forks the session. Codex and Antigravity resume by ID. Claude ties a
+   session to the login that started it, so sr starts a new Claude session in
+   the same permission mode and has it read the old transcript.
 
 If no other account has headroom the session is left running and sr sets the
 terminal title to say when the next account frees up.

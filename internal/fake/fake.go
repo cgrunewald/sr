@@ -12,7 +12,8 @@ import (
 
 type Provider struct {
 	// Script is the shell script run for interactive launches. It sees
-	// SR_ACCOUNT, SR_EVENT_FILE and, when resuming, RESUME_ID and RESUME_PROMPT.
+	// SR_ACCOUNT, SR_EVENT_FILE and, when resuming, RESUME_ID,
+	// RESUME_MODE and RESUME_PROMPT.
 	Script string
 	// HeadlessScript is run for headless requests; it sees FAKE_ACCOUNT.
 	HeadlessScript string
@@ -47,7 +48,7 @@ func (Provider) Base(a core.Account, pr core.Profile) (core.Launch, error) {
 func (p Provider) Interactive(a core.Account, s *core.Session, args []string, r *core.Resume) (core.Launch, error) {
 	l, _ := p.Base(a, s.Profile)
 	if r != nil {
-		l = l.WithEnv("RESUME_ID="+r.SessionID, "RESUME_PROMPT="+r.Prompt)
+		l = l.WithEnv("RESUME_ID="+r.SessionID, "RESUME_MODE="+r.Mode, "RESUME_PROMPT="+r.Prompt)
 	}
 	return l.With("-c", p.Script), nil
 }
@@ -56,14 +57,16 @@ func (p Provider) Interactive(a core.Account, s *core.Session, args []string, r 
 func (Provider) Watch(ctx context.Context, a core.Account, s *core.Session, out chan<- core.Event) {
 	core.TailLines(ctx, s.EventFile, false, func(line []byte) {
 		var e struct {
-			Session string `json:"session"`
-			Limit   bool   `json:"limit"`
+			Session    string `json:"session"`
+			Transcript string `json:"transcript"`
+			Mode       string `json:"mode"`
+			Limit      bool   `json:"limit"`
 		}
 		if json.Unmarshal(line, &e) != nil {
 			return
 		}
 		if e.Session != "" {
-			out <- core.Event{Kind: core.EventSession, SessionID: e.Session}
+			out <- core.Event{Kind: core.EventSession, SessionID: e.Session, Transcript: e.Transcript, Mode: e.Mode}
 		}
 		if e.Limit {
 			out <- core.Event{Kind: core.EventLimit}

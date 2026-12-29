@@ -35,10 +35,11 @@ func setup(t *testing.T, script string) (*store.Store, core.Provider, string) {
 // stop it and resume the same session under the other account.
 const switchScript = `
 if [ -n "$RESUME_ID" ]; then
-  echo "$SR_ACCOUNT resumed $RESUME_ID: $RESUME_PROMPT" >> "$OUT"; exit 7
+  echo "$SR_ACCOUNT resumed $RESUME_ID in $RESUME_MODE: $RESUME_PROMPT" >> "$OUT"; exit 7
 fi
 echo "$SR_ACCOUNT started" >> "$OUT"
-echo '{"session":"S1"}' >> "$SR_EVENT_FILE"
+echo '{"session":"S1","transcript":"/history/S1.jsonl","mode":"yolo"}' >> "$SR_EVENT_FILE"
+echo '{"session":"S1","transcript":"/history/S1.jsonl"}' >> "$SR_EVENT_FILE"
 echo '{"limit":true}' >> "$SR_EVENT_FILE"
 sleep 30`
 
@@ -53,9 +54,15 @@ func TestSwitchesAccountOnLimit(t *testing.T) {
 		t.Fatal("first launch was not stopped promptly")
 	}
 	b, _ := os.ReadFile(out)
-	want := "a started\nb resumed S1: go on\n"
-	if string(b) != want {
-		t.Fatalf("got %q, want %q", b, want)
+	got := string(b)
+	if !strings.HasPrefix(got, "a started\nb resumed S1 in yolo: ") || !strings.HasSuffix(got, "\n\ngo on\n") {
+		t.Fatalf("got %q", got)
+	}
+	// The prompt alone must be enough to find the earlier conversation.
+	for _, want := range []string{"session S1", "/history/S1.jsonl"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("prompt does not mention %q: %q", want, got)
+		}
 	}
 	if u := st.Usage("fake", "a"); !u.LimitedUntil.After(time.Now()) {
 		t.Fatal("account a was not marked limited")
@@ -91,5 +98,12 @@ func TestStaysWhenNoAccountHasHeadroom(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(out); string(b) != "a started\n" {
 		t.Fatalf("got %q", b)
+	}
+}
+
+func TestHandoffPromptWithoutTranscript(t *testing.T) {
+	got := handoffPrompt("grok", &core.Session{AgentSessionID: "S1"}, "go on")
+	if !strings.Contains(got, "grok session S1") || strings.Contains(got, "JSONL") || !strings.HasSuffix(got, "\n\ngo on") {
+		t.Fatalf("got %q", got)
 	}
 }
