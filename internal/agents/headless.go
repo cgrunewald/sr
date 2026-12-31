@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,7 +29,12 @@ func (p Provider) Headless(a core.Account, req core.HeadlessRequest) (core.Launc
 	// Don't touch a profile being used by an interactive session.
 	l = p.environment(a)
 	l.Dir = req.Tmp
+	// Some Grok models ignore --system-prompt-override, and Antigravity has no
+	// such option.
 	prompt := req.Prompt
+	if req.System != "" {
+		prompt = req.System + "\n\n" + prompt
+	}
 	if p == Grok {
 		file := filepath.Join(req.Tmp, "prompt.txt")
 		if err := os.WriteFile(file, []byte(prompt), 0600); err != nil {
@@ -38,9 +44,6 @@ func (p Provider) Headless(a core.Account, req core.HeadlessRequest) (core.Launc
 		// then remove the only allowed tool, plus the MCP meta-tools.
 		l = l.With("--prompt-file", file, "--verbatim", "--no-memory", "--no-subagents", "--disable-web-search",
 			"--permission-mode", "dontAsk", "--tools", "read_file", "--disallowed-tools", "read_file,CallMcpTool,GetMcpTools,FetchMcpResource,ListMcpResources", "--deny", "Read(*)", "--max-turns", "1")
-		if req.System != "" {
-			l = l.With("--system-prompt-override", req.System)
-		}
 	} else {
 		// Unauthenticated agy -p can launch a browser even without a TTY.
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -54,9 +57,6 @@ func (p Provider) Headless(a core.Account, req core.HeadlessRequest) (core.Launc
 		if err != nil {
 			return l, nil, err
 		}
-		if req.System != "" {
-			prompt = req.System + "\n\n" + prompt
-		}
 		l = l.With("--no-server", "--disable-slash-commands", "--settings", `{"permissions":{"deny":["command(*)","read_file(*)","write_file(*)","read_url(*)","execute_url(*)","mcp(*)"]}}`, "--print="+prompt)
 	}
 	l = l.With("--output-format", "json")
@@ -69,7 +69,24 @@ func (p Provider) Headless(a core.Account, req core.HeadlessRequest) (core.Launc
 	if req.Schema != "" {
 		l = l.With("--json-schema", req.Schema)
 	}
-	return l, parseResult, nil
+	return l, resultParser(), nil
+}
+
+// resultParser reads a JSON result that may be spread over several lines.
+func resultParser() core.LineParser {
+	var buf []byte
+	return func(line []byte) []core.HeadlessEvent {
+		if len(buf) == 0 && !bytes.HasPrefix(bytes.TrimSpace(line), []byte("{")) {
+			return nil
+		}
+		buf = append(append(buf, line...), '\n')
+		if !json.Valid(buf) {
+			return nil
+		}
+		result := buf
+		buf = nil
+		return parseResult(result)
+	}
 }
 
 func parseResult(line []byte) []core.HeadlessEvent {
