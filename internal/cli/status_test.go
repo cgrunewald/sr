@@ -152,7 +152,7 @@ echo '{"id":2,"result":{"rateLimits":{"planType":"pro","primary":{"usedPercent":
 	// An immediate launch should use the fresh results without triggering
 	// another round of quota requests.
 	p, _ := core.Lookup("claude")
-	if got, err := pool.PickInteractive(st, p, core.Profile{}, nil); err != nil || got.Name != "work" {
+	if got, err := pool.PickFresh(st, p, core.Profile{}, nil); err != nil || got.Name != "work" {
 		t.Fatalf("selected %s, want work: %v", got, err)
 	}
 	if after, err := os.ReadFile(filepath.Join(st.Root, "lookups")); err != nil || !bytes.Equal(after, paths) {
@@ -171,7 +171,7 @@ echo '{"id":2,"result":{"rateLimits":{"planType":"pro","primary":{"usedPercent":
 			t.Fatal(err)
 		}
 	}
-	if got, err := pool.PickInteractive(st, p, core.Profile{}, nil); err != nil || got.Name != "work" {
+	if got, err := pool.PickFresh(st, p, core.Profile{}, nil); err != nil || got.Name != "work" {
 		t.Fatalf("selected %s, want work: %v", got, err)
 	}
 }

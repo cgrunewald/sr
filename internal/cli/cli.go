@@ -306,7 +306,7 @@ func srFlags(st *store.Store, p core.Provider, args []string) (rest []string, op
 
 func choose(st *store.Store, p core.Provider, opt supervisor.Options, args ...string) (core.Account, error) {
 	if opt.Account == "" {
-		return pool.Pick(st, p, opt.Profile, nil, args...)
+		return pool.PickFresh(st, p, opt.Profile, nil, args...)
 	}
 	acct, err := st.Account(p.Name(), opt.Account)
 	if err == nil {

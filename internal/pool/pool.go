@@ -35,9 +35,11 @@ func Headroom(cands []Candidate, now time.Time) int {
 	return best
 }
 
-// PickInteractive refreshes only the requested provider. A handoff skips
-// the just-limited account even if its usage report has not caught up.
-func PickInteractive(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]bool, args ...string) (core.Account, error) {
+// PickFresh is Pick after refreshing the provider's old usage readings. Use it
+// to start a CLI: one-shot runs do not report usage back, so a saved reading
+// can be days old. A handoff skips the just-limited account even if its usage
+// report has not caught up.
+func PickFresh(st *store.Store, p core.Provider, pr core.Profile, exclude map[string]bool, args ...string) (core.Account, error) {
 	if _, ok := p.(core.UsageReader); ok {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
