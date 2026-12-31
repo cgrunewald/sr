@@ -23,6 +23,9 @@ func statusStore(t *testing.T) *store.Store {
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	t.Setenv("CODEX_HOME", t.TempDir())
 	t.Setenv("SR_CODEX_BASE_HOME", t.TempDir())
+	// Don't discover CLIs that happen to be installed on this machine.
+	t.Setenv("SR_ANTIGRAVITY_BIN", "/missing/agy")
+	t.Setenv("SR_GROK_BIN", "/missing/grok")
 	st, err := store.Open()
 	if err != nil {
 		t.Fatal(err)

@@ -132,7 +132,7 @@ func TestLaunchClearsStartupDialogs(t *testing.T) {
 		if err != nil || l.Notice != "" {
 			t.Fatal(err, l.Notice)
 		}
-		if want := []string{"--allow-dangerously-skip-permissions", "--model", "opus"}; !reflect.DeepEqual(l.Args[2:], want) {
+		if want := []string{"--model", "opus"}; !reflect.DeepEqual(l.Args[2:], want) {
 			t.Fatalf("args %q, want %q", l.Args[2:], want)
 		}
 		if !strings.Contains(l.Args[1], `"skipDangerousModePermissionPrompt":true`) {

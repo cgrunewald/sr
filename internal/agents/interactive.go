@@ -27,6 +27,13 @@ func (p Provider) agyHome(l core.Launch, a core.Account, dir string, interactive
 	if err := os.Symlink(data, filepath.Join(gem, "antigravity-cli")); err != nil {
 		return l, err
 	}
+	// agy reports itself signed out when this marker is missing, even though
+	// the token is in the data folder. Link it before it exists too, so that a
+	// sign-in from inside the session lands in the account.
+	const marker = "antigravity-unified-session"
+	if err := os.Symlink(filepath.Join(filepath.Dir(data), marker), filepath.Join(gem, marker)); err != nil {
+		return l, err
+	}
 	hooks := map[string]json.RawMessage{}
 	if interactive {
 		source := filepath.Join(filepath.Dir(p.native()), "config")

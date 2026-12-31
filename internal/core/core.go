@@ -320,6 +320,14 @@ type OptionalCLI interface {
 	Executable() string
 }
 
+// DefaultArgs providers have options that sr passes until the user configures
+// others with "sr defaults".
+type DefaultArgs interface {
+	DefaultArgs() []string
+	// AllowsDefault reports whether a default option can join args.
+	AllowsDefault(flag string, args []string) bool
+}
+
 // Updater providers can update their CLI in place.
 type Updater interface {
 	Executable() string
