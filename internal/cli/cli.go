@@ -40,6 +40,10 @@ Usage:
                                   new profile: blank, or a copy of another
   sr profile path <provider> <name>
   sr profile remove <provider> <name>
+  sr defaults [provider]          show the options passed on every run
+  sr defaults <provider> -- options...
+                                  replace them (nothing after "--" for none)
+  sr defaults <provider> --reset  go back to sr's own
   sr <provider> [args...]         run the agent with an account that has
                                   headroom; interactive sessions move to
                                   another account when the limit is hit
@@ -50,6 +54,7 @@ Usage:
                                   run the API as a background service
   sr daemon pair                  QR code and link to connect an app
   sr daemon status | key | uninstall
+  sr completion <shell>           print tab completions for bash, fish or zsh
 
 Options for "sr <provider>" and "sr exec" (anywhere before "--"):
   --sr-account=<name>             use this account instead of picking one
@@ -80,6 +85,10 @@ func run(args []string) (int, error) {
 	if args[0] == "_hook" {
 		return 0, hook()
 	}
+	// Package builds run this, so it must not touch the account store.
+	if args[0] == "completion" || args[0] == "completions" {
+		return completion(args[1:], os.Stdout)
+	}
 	st, err := store.Open()
 	if err != nil {
 		return 1, err
@@ -96,12 +105,19 @@ func run(args []string) (int, error) {
 		return remove(st, rest)
 	case "profile", "profiles":
 		return profile(st, rest)
+	case "defaults":
+		return defaults(st, rest, os.Stdout)
 	case "exec":
 		return execCmd(st, rest)
 	case "serve":
 		return 0, serve(st, rest)
 	case "daemon":
 		return daemonCmd(st, rest)
+	case "_complete":
+		for _, c := range complete(st, rest) {
+			fmt.Printf("%s\t%s\n", c.value, c.about)
+		}
+		return 0, nil
 	case "_statusline":
 		claude.StatusLine(st, os.Stdin, os.Stdout)
 		return 0, nil
@@ -303,6 +319,9 @@ func agent(st *store.Store, p core.Provider, args []string) (int, error) {
 	rest, opt, err := srFlags(st, p, args)
 	if err != nil {
 		return 2, err
+	}
+	if rest, err = withDefaults(st, p, rest); err != nil {
+		return 1, err
 	}
 	if p.Supervised(rest) {
 		opt.ContinuePrompt = os.Getenv("SR_CONTINUE_PROMPT")

@@ -50,6 +50,37 @@ func (s *Store) AccountHome(provider, name string) string {
 	return filepath.Join(s.Root, "accounts", provider, name)
 }
 
+func (s *Store) defaultsPath() string { return filepath.Join(s.Root, "defaults.json") }
+
+// Defaults returns the options configured for a provider. ok is false when
+// none were, which differs from an empty list.
+func (s *Store) Defaults(provider string) (args []string, ok bool, err error) {
+	all := map[string][]string{}
+	if err = readJSON(s.defaultsPath(), &all); errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	} else if err != nil {
+		return nil, false, fmt.Errorf("reading %s: %w", s.defaultsPath(), err)
+	}
+	args, ok = all[provider]
+	return args, ok, nil
+}
+
+// SetDefaults replaces a provider's configured options; nil forgets them.
+func (s *Store) SetDefaults(provider string, args []string) error {
+	return locked(s.defaultsPath(), func() error {
+		all := map[string][]string{}
+		if err := readJSON(s.defaultsPath(), &all); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("reading %s: %w", s.defaultsPath(), err)
+		}
+		if args == nil {
+			delete(all, provider)
+		} else {
+			all[provider] = args
+		}
+		return writeJSON(s.defaultsPath(), all)
+	})
+}
+
 func (s *Store) SessionsDir() string { return filepath.Join(s.Root, "sessions") }
 
 // locked runs fn while holding an exclusive lock on path+".lock".

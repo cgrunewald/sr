@@ -257,7 +257,7 @@ func (p Provider) Interactive(a core.Account, s *core.Session, args []string, r 
 		if info.fork {
 			l = l.With("--fork-session")
 		}
-		l = allowBypass(l, args).With(args...)
+		l = l.With(args...)
 	}
 	if untrusted != nil && l.Notice == "" {
 		l.Notice = fmt.Sprintf("Claude may ask whether to trust this folder: %v", untrusted)

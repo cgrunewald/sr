@@ -29,13 +29,13 @@ func flagged(args []string, flags ...string) bool {
 	return false
 }
 
-// allowBypass makes bypass mode selectable in every session. It does not turn
-// it on. Claude refuses the flag in restricted mode and as root.
-func allowBypass(l core.Launch, args []string) core.Launch {
-	if flagged(args, allowSkip, "--restricted") || os.Geteuid() == 0 {
-		return l
-	}
-	return l.With(allowSkip)
+// DefaultArgs makes bypass mode selectable. It does not turn it on.
+func (Provider) DefaultArgs() []string { return []string{allowSkip} }
+
+// AllowsDefault leaves the bypass option out where Claude refuses it: in
+// restricted mode and as root.
+func (Provider) AllowsDefault(flag string, args []string) bool {
+	return flag != allowSkip || !flagged(args, "--restricted") && os.Geteuid() != 0
 }
 
 // accountState is the .claude.json that a launch of this account reads.
@@ -51,7 +51,9 @@ func accountState(a core.Account, pr core.Profile) string {
 // other login Claude stops at a dialog, even with --fork-session. Instead the
 // prompt names the transcript, and the new session reads it.
 func handoff(l core.Launch, state string, args []string, r *core.Resume) core.Launch {
-	l = allowBypass(l, args)
+	if r.Mode == "bypassPermissions" && !flagged(args, allowSkip) && (Provider{}).AllowsDefault(allowSkip, args) {
+		l = l.With(allowSkip)
+	}
 	if !flagged(args, "--chrome", "--no-chrome") && !chromeOnboarded(state) {
 		l = l.With("--no-chrome") // or Claude may stop to introduce it
 	}

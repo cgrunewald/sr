@@ -179,3 +179,41 @@ func TestHeadless(t *testing.T) {
 		}
 	}
 }
+
+// agy ignores the saved login unless this marker sits beside its data folder.
+func TestAntigravityPrivateHomeKeepsLogin(t *testing.T) {
+	isolate(t)
+	t.Setenv("SR_ANTIGRAVITY_BIN", "/usr/bin/true")
+	for _, a := range []core.Account{
+		{Provider: "antigravity", Name: "default", Native: true},
+		{Provider: "antigravity", Name: "work", Home: t.TempDir()},
+	} {
+		marker := filepath.Join(filepath.Dir(Antigravity.data(a)), "antigravity-unified-session")
+		if err := os.MkdirAll(filepath.Dir(marker), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(marker, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		interactive, err := Antigravity.Interactive(a, &core.Session{EventFile: filepath.Join(t.TempDir(), "s.events")}, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer interactive.Cleanup()
+		headless, _, err := Antigravity.Headless(a, core.HeadlessRequest{Prompt: "Hello", Tmp: t.TempDir()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for mode, l := range map[string]core.Launch{"interactive": interactive, "headless": headless} {
+			home := ""
+			for _, s := range l.Set {
+				if v, ok := strings.CutPrefix(s, "HOME="); ok {
+					home = v
+				}
+			}
+			if got, err := os.Readlink(filepath.Join(home, ".gemini", "antigravity-unified-session")); err != nil || got != marker {
+				t.Errorf("%s %s: marker link %q, %v", a.Name, mode, got, err)
+			}
+		}
+	}
+}

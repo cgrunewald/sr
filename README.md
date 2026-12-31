@@ -38,6 +38,20 @@ Grok Build 2.x CLI for `grok usage --json`. Desktop apps alone don't install
 these commands. The two new providers appear in `sr status` when their CLIs
 are available. Use `SR_AGY_BIN` or `SR_GROK_BIN` to select a specific binary.
 
+### Tab completion
+
+`sr completion <shell>` prints completions for bash, fish or zsh. They cover
+commands, options and providers, plus your own account and profile names.
+
+```sh
+# fish
+sr completion fish > ~/.config/fish/completions/sr.fish
+# zsh, in ~/.zshrc after compinit
+source <(sr completion zsh)
+# bash, in ~/.bashrc
+eval "$(sr completion bash)"
+```
+
 ## Use
 
 ```
@@ -113,9 +127,29 @@ two ways, so that a switch never waits at a dialog:
 - The working directory is recorded as trusted in Claude's `.claude.json`.
   Only run `sr claude` in folders whose contents you trust. Claude never saves
   trust for your home directory, so it still asks there.
-- `--allow-dangerously-skip-permissions` is always passed and its warning is
-  skipped. Bypass mode can then be selected with Shift+Tab, but is not turned
-  on. sr leaves the flag out as root and with `--restricted`.
+- `--allow-dangerously-skip-permissions` is a [default option](#default-options)
+  and its warning is skipped. Bypass mode can then be selected with Shift+Tab,
+  but is not turned on. sr leaves the flag out as root and with `--restricted`.
+
+### Default options
+
+sr can pass the same options every time it runs an agent. Claude starts with
+`--allow-dangerously-skip-permissions`; the others start with none.
+
+```sh
+sr defaults                       # show them for every provider
+sr defaults claude -- --allow-dangerously-skip-permissions --model opus
+sr defaults codex -- --search     # replaces the whole list
+sr defaults claude --             # pass nothing
+sr defaults claude --reset        # back to sr's own
+```
+
+An option you type yourself wins over a default with the same name. Options
+that can be repeated, such as `--add-dir` and Codex's `-c`, are combined. Write
+`--add-dir=<path>` for an option that takes several values, or it can take in
+your prompt. Defaults apply to sessions and to `-p`, but not to agent
+subcommands such as `sr claude mcp`, `sr exec` or the API server. They are
+saved in `~/.sr/defaults.json`.
 
 ### Machines without a browser
 
