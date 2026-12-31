@@ -546,6 +546,9 @@ Grok uses a separate `GROK_HOME` for each named login and links its sessions
 directory to the native history. A temporary hook records session starts and
 rate-limit failures. Antigravity uses a private home and credential scope per
 managed login. It shares conversation files, artifacts and the summary index.
+On macOS each managed login keeps its token in a file with mode 0600 in its own
+directory, because Antigravity has a single Keychain entry for all logins. The
+default login stays in the Keychain.
 Interactive launches use an isolated hook configuration and `--no-server` so
 they don't attach to another login's server. Commands spawned by Antigravity
 also see the isolated `HOME`. Remote sessions and explicit server connections
