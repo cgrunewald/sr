@@ -34,6 +34,9 @@ func (p Provider) agyHome(l core.Launch, a core.Account, dir string, interactive
 	if err := os.Symlink(filepath.Join(filepath.Dir(data), marker), filepath.Join(gem, marker)); err != nil {
 		return l, err
 	}
+	if a.Native {
+		linkKeychains(dir)
+	}
 	hooks := map[string]json.RawMessage{}
 	if interactive {
 		source := filepath.Join(filepath.Dir(p.native()), "config")

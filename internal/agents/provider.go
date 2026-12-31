@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -187,9 +188,13 @@ func (p Provider) environment(a core.Account) core.Launch {
 	}
 	l.Unset = []string{"GEMINI_API_KEY", "GOOGLE_API_KEY", "AGY_LLM_GATEWAY_API_KEY", "AGY_ACCOUNT", "AGY_ADC_AUTH"}
 	if !a.Native {
-		// The system keyring is independent of HOME. Scope it per account as well.
+		// The system keyring is independent of HOME. Ask for a scope per account
+		// as well, though agy 1.6.7 on macOS ignores it.
 		scope := fmt.Sprintf("sr-%x", sha256.Sum256([]byte(a.Home)))
 		l = l.WithEnv("HOME="+a.Home, "ANTIGRAVITY_CREDENTIAL_SCOPE="+scope)
+		if runtime.GOOS == "darwin" {
+			l = l.WithEnv(fileTokens(p.data(a)))
+		}
 	}
 	return l
 }
