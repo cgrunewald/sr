@@ -157,6 +157,18 @@ func TestHeadless(t *testing.T) {
 		if !strings.Contains(args, "--output-format json") || !strings.Contains(args, "--model selected") {
 			t.Fatal(args)
 		}
+		// Some Grok models ignore a replaced system prompt.
+		sent := args
+		if p == Grok {
+			b, err := os.ReadFile(filepath.Join(r.Tmp, "prompt.txt"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			sent = string(b)
+		}
+		if !strings.Contains(sent, "instructions\n\nHello") {
+			t.Fatalf("%s: system message missing from %q", p, sent)
+		}
 		if p == Antigravity {
 			b, err := os.ReadFile(filepath.Join(r.Tmp, ".gemini/config/hooks.json"))
 			if err != nil || !json.Valid(b) || !strings.Contains(string(b), "PreToolUse") {
@@ -173,6 +185,14 @@ func TestHeadless(t *testing.T) {
 			if len(ev) != 1 || ev[0].Delta != "Hi" || !ev[0].Done || ev[0].InputTokens != 12 || ev[0].CachedTokens != 8 || ev[0].OutputTokens != 4 {
 				t.Fatal(ev)
 			}
+		}
+		// Grok 2 spreads its result over several lines.
+		var got []core.HeadlessEvent
+		for _, line := range strings.Split("a notice\n{\n  \"text\": \"Hi {\",\n  \"usage\": {\n    \"input_tokens\": 7\n  },\n  \"type\": \"result\",\n  \"result\": \"Hi {\"\n}\n", "\n") {
+			got = append(got, parse([]byte(line))...)
+		}
+		if len(got) != 1 || got[0].Delta != "Hi {" || !got[0].Done || got[0].InputTokens != 7 {
+			t.Fatalf("%s: result over several lines: %+v", p, got)
 		}
 		if ev := parse([]byte(`{"type":"error","message":"usage limit reached"}`)); len(ev) != 1 || !ev[0].Limited {
 			t.Fatal(ev)
