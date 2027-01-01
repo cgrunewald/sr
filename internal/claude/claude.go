@@ -215,7 +215,7 @@ func userStatusLine(pr core.Profile) string {
 // skipped because it would block a handoff. A handoff's transcript is outside
 // the working directory, so reading it is allowed explicitly.
 func sessionSettings(r *core.Resume) (string, error) {
-	self, err := os.Executable()
+	self, err := core.Self()
 	if err != nil {
 		return "", err
 	}

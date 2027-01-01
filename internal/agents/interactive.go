@@ -86,7 +86,7 @@ func (p Provider) Interactive(a core.Account, s *core.Session, args []string, r 
 	if err != nil {
 		return l, err
 	}
-	exe, err := os.Executable()
+	exe, err := core.Self()
 	if err != nil {
 		return l, err
 	}
