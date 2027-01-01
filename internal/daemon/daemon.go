@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"sr/internal/core"
 	"sr/internal/tailnet"
 )
 
@@ -58,6 +59,7 @@ func New(root string) (*Daemon, error) {
 	if real, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = real
 	}
+	exe = core.StablePath(exe)
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
